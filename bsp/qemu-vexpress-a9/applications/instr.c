@@ -260,6 +260,8 @@ static void instr_accum_reset(const char *run_id)
     g_accum.inflight_min  = 0xFFFFFFFFu;
     g_accum.gap_min_ticks = 0xFFFFFFFFu;
     g_trace_written = 0;
+    /* Exploratory queue-count pilot only (qpilot_hooks.h); no-op otherwise. */
+    QPD_RESET(run_id);
 }
 
 #if INSTR_WALK_SEGMENT_LISTS
@@ -297,6 +299,8 @@ static void instr_timer_cb(void *parameter)
     rt_uint32_t  l_unacked_len = 0;
     rt_uint32_t  l_nrtx        = 0;
     rt_uint32_t  l_tick;
+    /* Exploratory queue-count pilot only: declares l_qpd, or nothing. */
+    QPD_SAMPLE_LOCALS
 
     (void)parameter;
 
@@ -352,6 +356,8 @@ static void instr_timer_cb(void *parameter)
                     if (l_unacked_set) { l_unacked_len = instr_sum_seg_len(target->unacked); }
                 }
 #endif
+                /* Exploratory pilot only: copy diagnostic state, lock held. */
+                QPD_SAMPLE_CAPTURE(target);
             }
         }
     }
@@ -431,6 +437,10 @@ static void instr_timer_cb(void *parameter)
             g_accum.unacked_bytes_max = l_unacked_len;
         }
     }
+
+    /* Exploratory pilot only: classify/accumulate, lock NOT held; its ring
+     * row uses the same index n as the trace row written just below. */
+    QPD_SAMPLE_ACCUM(l_snd_buf, l_queuelen, l_tick, g_trace_written);
 
     /* Time series. Ring, oldest overwritten; the accumulators above stay
      * complete regardless of how much history the ring holds. */
@@ -534,6 +544,7 @@ void instr_attach_client_socket(int fd)
     g_instr_pcb         = pcb;
     g_instr_local_port  = pcb->local_port;
     g_instr_remote_port = pcb->remote_port;
+    QPD_SET_TARGET(pcb);   /* exploratory pilot only; no-op otherwise */
     UNLOCK_TCPIP_CORE();
 
     /* Tier OFF means the timer is not started at all -- not "started but
@@ -578,6 +589,7 @@ void instr_detach_client_socket(int fd)
     g_instr_pcb         = RT_NULL;
     g_instr_local_port  = 0;
     g_instr_remote_port = 0;
+    QPD_SET_TARGET(RT_NULL);   /* exploratory pilot only; no-op otherwise */
     UNLOCK_TCPIP_CORE();
 }
 

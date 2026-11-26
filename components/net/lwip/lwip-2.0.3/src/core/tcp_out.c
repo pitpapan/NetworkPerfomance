@@ -177,7 +177,7 @@ tcp_create_segment(struct tcp_pcb *pcb, struct pbuf *p, u8_t flags, u32_t seqno,
 
   if ((seg = (struct tcp_seg *)memp_malloc(MEMP_TCP_SEG)) == NULL) {
     LWIP_DEBUGF(TCP_OUTPUT_DEBUG | LWIP_DBG_LEVEL_SERIOUS, ("tcp_create_segment: no memory.\n"));
-    pbuf_free(p);
+    QPD_CS_MEMP(pcb); pbuf_free(p);
     return NULL;
   }
   seg->flags = optflags;
@@ -199,7 +199,7 @@ tcp_create_segment(struct tcp_pcb *pcb, struct pbuf *p, u8_t flags, u32_t seqno,
   /* build TCP header */
   if (pbuf_header(p, TCP_HLEN)) {
     LWIP_DEBUGF(TCP_OUTPUT_DEBUG | LWIP_DBG_LEVEL_SERIOUS, ("tcp_create_segment: no room for TCP header in pbuf.\n"));
-    TCP_STATS_INC(tcp.err);
+    QPD_CS_HDR(pcb); TCP_STATS_INC(tcp.err);
     tcp_seg_free(seg);
     return NULL;
   }
@@ -312,7 +312,7 @@ tcp_write_checks(struct tcp_pcb *pcb, u16_t len)
       (pcb->state != SYN_SENT) &&
       (pcb->state != SYN_RCVD)) {
     LWIP_DEBUGF(TCP_OUTPUT_DEBUG | LWIP_DBG_STATE | LWIP_DBG_LEVEL_SEVERE, ("tcp_write() called in invalid state\n"));
-    return ERR_CONN;
+    QPD_TW_STATE(pcb); return ERR_CONN;
   } else if (len == 0) {
     return ERR_OK;
   }
@@ -321,7 +321,7 @@ tcp_write_checks(struct tcp_pcb *pcb, u16_t len)
   if (len > pcb->snd_buf) {
     LWIP_DEBUGF(TCP_OUTPUT_DEBUG | LWIP_DBG_LEVEL_SEVERE, ("tcp_write: too much data (len=%"U16_F" > snd_buf=%"TCPWNDSIZE_F")\n",
       len, pcb->snd_buf));
-    pcb->flags |= TF_NAGLEMEMERR;
+    QPD_TW_BYTES(pcb, len); pcb->flags |= TF_NAGLEMEMERR;
     return ERR_MEM;
   }
 
@@ -333,7 +333,7 @@ tcp_write_checks(struct tcp_pcb *pcb, u16_t len)
   if ((pcb->snd_queuelen >= TCP_SND_QUEUELEN) || (pcb->snd_queuelen > TCP_SNDQUEUELEN_OVERFLOW)) {
     LWIP_DEBUGF(TCP_OUTPUT_DEBUG | LWIP_DBG_LEVEL_SEVERE, ("tcp_write: too long queue %"U16_F" (max %"U16_F")\n",
       pcb->snd_queuelen, (u16_t)TCP_SND_QUEUELEN));
-    TCP_STATS_INC(tcp.memerr);
+    QPD_TW_QFULL(pcb, len); TCP_STATS_INC(tcp.memerr);
     pcb->flags |= TF_NAGLEMEMERR;
     return ERR_MEM;
   }
@@ -505,7 +505,7 @@ tcp_write(struct tcp_pcb *pcb, const void *arg, u16_t len, u8_t apiflags)
           LWIP_DEBUGF(TCP_OUTPUT_DEBUG | LWIP_DBG_LEVEL_SERIOUS,
                       ("tcp_write : could not allocate memory for pbuf copy size %"U16_F"\n",
                        seglen));
-          goto memerr;
+          QPD_TW_ALLOC(pcb, QPD_ALLOC_CONCAT_COPY); goto memerr;
         }
 #if TCP_OVERSIZE_DBGCHECK
         oversize_add = oversize;
@@ -527,7 +527,7 @@ tcp_write(struct tcp_pcb *pcb, const void *arg, u16_t len, u8_t apiflags)
           if ((concat_p = pbuf_alloc(PBUF_RAW, seglen, PBUF_ROM)) == NULL) {
             LWIP_DEBUGF(TCP_OUTPUT_DEBUG | LWIP_DBG_LEVEL_SERIOUS,
                         ("tcp_write: could not allocate memory for zero-copy pbuf\n"));
-            goto memerr;
+            QPD_TW_ALLOC(pcb, QPD_ALLOC_CONCAT_ROM); goto memerr;
           }
           /* reference the non-volatile payload data */
           ((struct pbuf_rom*)concat_p)->payload = (const u8_t*)arg + pos;
@@ -571,7 +571,7 @@ tcp_write(struct tcp_pcb *pcb, const void *arg, u16_t len, u8_t apiflags)
        * into pbuf */
       if ((p = tcp_pbuf_prealloc(PBUF_TRANSPORT, seglen + optlen, mss_local, &oversize, pcb, apiflags, queue == NULL)) == NULL) {
         LWIP_DEBUGF(TCP_OUTPUT_DEBUG | LWIP_DBG_LEVEL_SERIOUS, ("tcp_write : could not allocate memory for pbuf copy size %"U16_F"\n", seglen));
-        goto memerr;
+        QPD_TW_ALLOC(pcb, QPD_ALLOC_SEG_COPY); goto memerr;
       }
       LWIP_ASSERT("tcp_write: check that first pbuf can hold the complete seglen",
                   (p->len >= seglen));
@@ -588,7 +588,7 @@ tcp_write(struct tcp_pcb *pcb, const void *arg, u16_t len, u8_t apiflags)
 #endif /* TCP_OVERSIZE */
       if ((p2 = pbuf_alloc(PBUF_TRANSPORT, seglen, PBUF_ROM)) == NULL) {
         LWIP_DEBUGF(TCP_OUTPUT_DEBUG | LWIP_DBG_LEVEL_SERIOUS, ("tcp_write: could not allocate memory for zero-copy pbuf\n"));
-        goto memerr;
+        QPD_TW_ALLOC(pcb, QPD_ALLOC_SEG_ROM); goto memerr;
       }
 #if TCP_CHECKSUM_ON_COPY
       /* calculate the checksum of nocopy-data */
@@ -607,7 +607,7 @@ tcp_write(struct tcp_pcb *pcb, const void *arg, u16_t len, u8_t apiflags)
          * well. */
         pbuf_free(p2);
         LWIP_DEBUGF(TCP_OUTPUT_DEBUG | LWIP_DBG_LEVEL_SERIOUS, ("tcp_write: could not allocate memory for header pbuf\n"));
-        goto memerr;
+        QPD_TW_ALLOC(pcb, QPD_ALLOC_SEG_HDR); goto memerr;
       }
       /* Concatenate the headers and data pbufs together. */
       pbuf_cat(p/*header*/, p2/*data*/);
@@ -622,11 +622,11 @@ tcp_write(struct tcp_pcb *pcb, const void *arg, u16_t len, u8_t apiflags)
       LWIP_DEBUGF(TCP_OUTPUT_DEBUG | LWIP_DBG_LEVEL_SERIOUS, ("tcp_write: queue too long %"U16_F" (%d)\n",
         queuelen, (int)TCP_SND_QUEUELEN));
       pbuf_free(p);
-      goto memerr;
+      QPD_TW_QPROJ(pcb, len, queuelen); goto memerr;
     }
 
     if ((seg = tcp_create_segment(pcb, p, 0, pcb->snd_lbb + pos, optflags)) == NULL) {
-      goto memerr;
+      QPD_TW_SEGFAIL(pcb); goto memerr;
     }
 #if TCP_OVERSIZE_DBGCHECK
     seg->oversize_left = oversize;
@@ -740,7 +740,7 @@ tcp_write(struct tcp_pcb *pcb, const void *arg, u16_t len, u8_t apiflags)
    */
   pcb->snd_lbb += len;
   pcb->snd_buf -= len;
-  pcb->snd_queuelen = queuelen;
+  QPD_TW_COMMIT(pcb, len, queuelen); pcb->snd_queuelen = queuelen;
 
   LWIP_DEBUGF(TCP_QLEN_DEBUG, ("tcp_write: %"S16_F" (after enqueued)\n",
     pcb->snd_queuelen));

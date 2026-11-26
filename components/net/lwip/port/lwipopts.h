@@ -669,4 +669,10 @@
 #define LWIP_HOOK_UNKNOWN_ETH_PROTOCOL lwip_hook_unknown_eth_protocol
 #endif /* RT_LWIP_ENABLE_USER_HOOKS */
 
+/* TFG exploratory queue-count pilot (bsp/qemu-vexpress-a9/experiment/
+ * exploratory/queue-count): failure-site hooks used in tcp_out.c and
+ * api_msg.c. They expand to ((void)0) unless TFG_QPILOT_DIAG is 1, which
+ * only that pilot's build wrapper sets. Not part of the formal instrument. */
+#include "qpilot_hooks.h"
+
 #endif /* __LWIPOPTS_H__ */

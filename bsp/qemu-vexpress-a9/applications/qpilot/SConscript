@@ -1,0 +1,13 @@
+# EXPLORATORY queue-count pilot diagnostics (see
+# experiment/exploratory/queue-count/protocol.md). This group is built ONLY
+# when rtconfig.h defines TFG_QPILOT_DIAG, which only that pilot's build
+# wrapper does; formal builds do not compile or link anything from here.
+from building import *
+
+cwd     = GetCurrentDir()
+src     = Glob('*.c')
+CPPPATH = [cwd]
+
+group = DefineGroup('QPilotDiag', src, depend = ['TFG_QPILOT_DIAG'], CPPPATH = CPPPATH)
+
+Return('group')

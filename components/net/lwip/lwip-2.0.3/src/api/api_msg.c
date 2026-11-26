@@ -1539,7 +1539,7 @@ lwip_netconn_do_writemore(struct netconn *conn  WRITE_DELAYED_PARAM)
     } else {
       len = (u16_t)diff;
     }
-    available = tcp_sndbuf(conn->pcb.tcp);
+    available = tcp_sndbuf(conn->pcb.tcp); QPD_WM_ATTEMPT(conn->pcb.tcp, len, available);
     if (available < len) {
       /* don't try to write more than sendbuf */
       len = available;
@@ -1553,7 +1553,7 @@ lwip_netconn_do_writemore(struct netconn *conn  WRITE_DELAYED_PARAM)
       }
     }
     LWIP_ASSERT("lwip_netconn_do_writemore: invalid length!", ((conn->write_offset + len) <= conn->current_msg->msg.w.len));
-    err = tcp_write(conn->pcb.tcp, dataptr, len, apiflags);
+    err = tcp_write(conn->pcb.tcp, dataptr, len, apiflags); QPD_WM_TCPWRITE(conn->pcb.tcp, len, err);
     /* if OK or memory error, check available space */
     if ((err == ERR_OK) || (err == ERR_MEM)) {
 err_mem:
@@ -1616,7 +1616,7 @@ err_mem:
       conn->current_msg->msg.w.len = 0;
     }
   }
-  if (write_finished) {
+  QPD_WM_DONE(conn->pcb.tcp, write_finished); if (write_finished) {
     /* everything was written: set back connection state
        and back to application task */
     sys_sem_t* op_completed_sem = LWIP_API_MSG_SEM(conn->current_msg);
@@ -1661,7 +1661,7 @@ lwip_netconn_do_write(void *m)
         /* netconn is connecting, closing or in blocking write */
         msg->err = ERR_INPROGRESS;
       } else if (msg->conn->pcb.tcp != NULL) {
-        msg->conn->state = NETCONN_WRITE;
+        QPD_WRITE_BEGIN(msg->conn->pcb.tcp, msg->msg.w.len); msg->conn->state = NETCONN_WRITE;
         /* set all the variables used by lwip_netconn_do_writemore */
         LWIP_ASSERT("already writing or closing", msg->conn->current_msg == NULL &&
           msg->conn->write_offset == 0);
