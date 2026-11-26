@@ -1,0 +1,37 @@
+Gate-off identity check for the exploratory queue-count pilot diagnostics
+=========================================================================
+Recorded 2026-11-26T23:43Z on branch experiment/queue-count-pilot (base commit 23e7c1f).
+
+Purpose: show that the pilot's tracked source changes (same-line QPD_* hooks in
+tcp_out.c/api_msg.c, the include at the end of lwipopts.h, gated hooks in instr.c,
+the depend-gated applications/qpilot/ SCons group) and the gated edits to the
+gitignored iperf.c do NOT change the formal firmware when TFG_QPILOT_DIAG is not
+defined.
+
+Reference: the build tree at 23e7c1f was confirmed up to date (scons -q rc=0, formal
+L2 = 32768/44/44/2048). Before any edit, every build/**/*.o was copied with
+'arm-none-eabi-objcopy --strip-debug' (190 objects) and rtthread.elf/rtthread.bin
+were saved.
+  baseline rtthread.bin sha256 = f9529d8e0214a6cbf9982d465b3d26f91fbb9cbe8a0ee7f7b67fdc88dd516066
+
+Check 1 (all pilot source changes present, pilot iperf.c 077694f0... in place, gate off,
+same L2 config; log: gate_off_build_L2_identity.log, 41 objects recompiled, 0 warnings):
+  190/190 stripped objects byte-identical to the baseline (incl. tcp_out.o, api_msg.o,
+  instr.o, iperf.o); no qpd_ symbol in rtthread.elf;
+  rtthread.bin sha256 = f9529d8e0214a6cbf9982d465b3d26f91fbb9cbe8a0ee7f7b67fdc88dd516066  (IDENTICAL)
+  Note: an earlier layout that compiled an empty qpilot_diag.c into every build gave
+  identical objects but a different rtthread.bin (5 linker-generated newlib
+  ARM/Thumb interworking veneers emitted in a different order, all other symbols at
+  the same addresses). That is why the implementation now lives in a SCons group with
+  depend=['TFG_QPILOT_DIAG'], which formal builds neither compile nor link.
+
+Check 2 (after building the 4 pilot images, tree restored to HEAD config, iperf.c back
+to the pre-pilot 0f978aaa..., full rebuild; log: formal_L2_rebuild_after_pilot_images.log,
+182 objects recompiled, 0 warnings):
+  188 objects identical; 2 differ: kernel/src/kservice.o and
+  kernel/components/net/sal/src/sal_socket.o. Both embed __DATE__/__TIME__; for both,
+  the .text disassembly is identical and 'strings' differs only in the build
+  date/time ("Oct  7 2026"/"21:29:05" -> "Nov 26 2026"/"23:36:11").
+  build/applications/qpilot/qpilot_diag.o exists as a stale pilot object but is not
+  linked (0 qpd_ symbols in rtthread.elf); size identical to baseline
+  (text 766995 / data 34272 / bss 245420); iperf linked exactly once.

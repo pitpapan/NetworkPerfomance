@@ -1,0 +1,6 @@
+BOOTCHECK image=A3 console=A3_user_20261126T234412Z.console.log
+  banner INSTR_CFG : INSTR_CFG TCP_MSS=1460 TCP_SND_BUF=32768 TCP_SND_QUEUELEN=44 MEMP_NUM_TCP_SEG=96 TCP_WND=2048 TCP_OVERSIZE=1460 TCP_SNDLOWAT=16384 TCP_SNDQUEUELOWAT=22 LWIP_WND_SCALE=0
+  banner QPILOT_CFG: QPILOT_CFG image=A3 diag=1 write_bytes=32 instr_app_write_bytes=32 TCP_SND_BUF=32768 TCP_SND_QUEUELEN=44 MEMP_NUM_TCP_SEG=96 TCP_MSS=1460 TCP_WND=2048 nodelay_requested=1 ring_slots=8192
+  firmware self-test: QPD_SELFTEST_RESULT PASS checks=56 failed=0 image=A3
+  host re-verification of self-test dumps, reset, read-backs: OK
+BOOTCHECK_RESULT PASS image=A3 problems=0

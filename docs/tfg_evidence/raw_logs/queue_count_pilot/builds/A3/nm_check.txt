@@ -1,0 +1,6 @@
+nm_iperf_T_count=1
+nm_qpd_T_symbols=18
+nm_qdiag_msh_cmds=4
+nm_lwip_undef_qpd_refs(tcp_out.o+api_msg.o)=13
+nm_instr_undef_qpd_refs=4
+nm_iperf_qpd_note_nodelay_ref=1

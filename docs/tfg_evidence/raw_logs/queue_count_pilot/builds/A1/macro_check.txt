@@ -1,0 +1,19 @@
+RT_LWIP_TCP_SND_BUF=32768 (want 32768)
+RT_LWIP_TCP_SND_QUEUELEN=44 (want 44)
+RT_LWIP_TCP_SEG_NUM=96 (want 96)
+RT_LWIP_TCP_WND=2048 (want 2048)
+TCP_MSS=1460 (want 1460)
+TFG_QPILOT_DIAG=1 (want 1)
+TFG_QPILOT_IMAGE="A1" (want "A1")
+TFG_QPILOT_WRITE_BYTES=4096 (want 4096)
+INSTR_APP_WRITE_BYTES=4096u (want 4096u)
+LWIP_TCPIP_CORE_LOCKING=1 (want 1)
+LWIP_NETIF_TX_SINGLE_PBUF=0 (want 0)
+LWIP_WND_SCALE=0 (want 0)
+LWIP_DISABLE_TCP_SANITY_CHECKS=<undefined in tcp_out.c TU; init.c defaults it to 0>
+sanity: MEMP_NUM_TCP_SEG >= TCP_SND_QUEUELEN                    OK
+sanity: TCP_SND_BUF >= 2*TCP_MSS                                OK
+sanity: TCP_SND_QUEUELEN >= 2*(TCP_SND_BUF/TCP_MSS) = 44        OK
+sanity: TCP_SNDLOWAT(16384) < TCP_SND_BUF                       OK
+sanity: TCP_SNDLOWAT < 0xFFFF-4*MSS                             OK
+sanity: TCP_SNDQUEUELOWAT(22) < TCP_SND_QUEUELEN                OK

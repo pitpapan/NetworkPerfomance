@@ -1,0 +1,100 @@
+[?2004h[01;32mvboxuser@TFG[00m:[01;34m~/NetworkPerfomance/bsp/qemu-vexpress-a9[00m$ exec qemu-system-arm -M vexpress-a9 -kernel '/home/vboxuser/NetworkPerfomance/bsp/qemu-vexpress-a9/experiment/exploratory/queue-count/images/A1.elf' -nographic -drive file=sd.bin,format=raw,if=sd -audio none -net nic -net user
+[?2004l
+ \ | /
+- RT -     Thread Operating System
+ / | \     5.3.0 build Nov 26 2026 23:34:36
+ 2006 - 2024 Copyright by RT-Thread team
+lwIP-2.0.3 initialized!
+[32m[I/sal.skt] Socket Abstraction Layer initialize success.[0m
+[32m[I/SDIO] SD card capacity 65536 KB.[0m
+[32m[I/SDIO] SD card switch to High Speed / SDR25 mode[0m
+[32m[I/FileSystem] file system initialization done!
+[0m
+INSTR_CFG TCP_MSS=1460 TCP_SND_BUF=32768 TCP_SND_QUEUELEN=44 MEMP_NUM_TCP_SEG=96 TCP_WND=2048 TCP_OVERSIZE=1460 TCP_SNDLOWAT=16384 TCP_SNDQUEUELOWAT=22 LWIP_WND_SCALE=0
+QPILOT_WARNING exploratory queue-count diagnostic firmware; not a formal Phase 1 image
+QPILOT_CFG image=A1 diag=1 write_bytes=4096 instr_app_write_bytes=4096 TCP_SND_BUF=32768 TCP_SND_QUEUELEN=44 MEMP_NUM_TCP_SEG=96 TCP_MSS=1460 TCP_WND=2048 nodelay_requested=1 ring_slots=8192
+[33m[W/kernel.service] rt_hw_us_delay() doesn't support for this board.Please consider implementing rt_hw_us_delay() in another file.[0m
+[33m[W/kernel.service] rt_hw_us_delay() doesn't support for this board.Please consider implementing rt_hw_us_delay() in another file.[0m
+[33m[W/kernel.service] rt_hw_us_delay() doesn't support for this board.Please consider implementing rt_hw_us_delay() in another file.[0m
+Hello RT-Thread!
+msh />qdiag_cfg
+QPILOT_CFG image=A1 diag=1 write_bytes=4096 instr_app_write_bytes=4096 TCP_SND_BUF=32768 TCP_SND_QUEUELEN=44 MEMP_NUM_TCP_SEG=96 TCP_MSS=1460 TCP_WND=2048 nodelay_requested=1 ring_slots=8192
+msh />qdiag_selftest
+qpilot: setsockopt(IPPROTO_TCP,TCP_NODELAY,1) ret=0 write_bytes=4096
+QPD_SELFTEST wr_count got=2 want=2 OK
+QPD_SELFTEST wr_len_min got=32 want=32 OK
+QPD_SELFTEST wr_len_max got=4096 want=4096 OK
+QPD_SELFTEST wr_bytes got=4128 want=4128 OK
+QPD_SELFTEST wm_attempts got=7 want=7 OK
+QPD_SELFTEST wm_avail_zero got=1 want=1 OK
+QPD_SELFTEST wm_avail_partial got=1 want=1 OK
+QPD_SELFTEST wm_progress got=2 want=2 OK
+QPD_SELFTEST wm_zero_len_ok got=1 want=1 OK
+QPD_SELFTEST wm_errmem got=4 want=4 OK
+QPD_SELFTEST wm_err_other got=0 want=0 OK
+QPD_SELFTEST wm_finished got=1 want=1 OK
+QPD_SELFTEST wm_left_pending got=6 want=6 OK
+QPD_SELFTEST tw_commit got=2 want=2 OK
+QPD_SELFTEST tw_commit_zero_len got=1 want=1 OK
+QPD_SELFTEST tw_commit_bytes got=132 want=132 OK
+QPD_SELFTEST tw_pbuf_added got=2 want=2 OK
+QPD_SELFTEST tw_pbuf_hist1 got=2 want=2 OK
+QPD_SELFTEST tw_state got=1 want=1 OK
+QPD_SELFTEST tw_bytes got=1 want=1 OK
+QPD_SELFTEST tw_qfull got=1 want=1 OK
+QPD_SELFTEST tw_qproj got=1 want=1 OK
+QPD_SELFTEST tw_segfail got=1 want=1 OK
+QPD_SELFTEST tw_alloc_seg_copy got=1 want=1 OK
+QPD_SELFTEST cs_memp got=1 want=1 OK
+QPD_SELFTEST cs_hdr got=0 want=0 OK
+QPD_SELFTEST last_qfull_queuelen got=44 want=44 OK
+QPD_SELFTEST last_qfull_snd_buf got=32000 want=32000 OK
+QPD_SELFTEST last_qproj_cur got=43 want=43 OK
+QPD_SELFTEST last_qproj_proj got=45 want=45 OK
+QPD_SELFTEST nodelay_ret got=0 want=0 OK
+QPD_SELFTEST nodelay_noted got=1 want=1 OK
+QPD_SELFTEST s_count got=8 want=8 OK
+QPD_SELFTEST s_no_pending got=1 want=1 OK
+QPD_SELFTEST s_pend_bytes got=2 want=2 OK
+QPD_SELFTEST s_pend_qfull got=1 want=1 OK
+QPD_SELFTEST s_pend_qproj got=1 want=1 OK
+QPD_SELFTEST s_pend_alloc got=2 want=2 OK
+QPD_SELFTEST s_pend_unknown got=1 want=1 OK
+QPD_SELFTEST s_pendq_space got=2 want=2 OK
+QPD_SELFTEST s_qfull_live_full got=1 want=1 OK
+QPD_SELFTEST s_nodelay_set got=8 want=8 OK
+QPD_SELFTEST s_ring_misalign got=0 want=0 OK
+QPD_SELFTEST ring0_bytewait got=1 want=1 OK
+QPD_SELFTEST ring1_qfull got=1 want=1 OK
+QPD_SELFTEST ring2_commit got=1 want=1 OK
+QPD_SELFTEST ring2_pbuf got=1 want=1 OK
+QPD_SELFTEST ring3_qproj got=1 want=1 OK
+QPD_SELFTEST ring4_alloc got=1 want=1 OK
+QPD_SELFTEST ring5_alloc got=1 want=1 OK
+QPD_SELFTEST ring6_bytewait got=1 want=1 OK
+QPD_SELFTEST ring_delta_total got=10 want=10 OK
+QPD_SELFTEST ring7_cls got=1 want=1 OK
+QPD_SELFTEST ring7_flags got=3 want=3 OK
+QPD_DUMP {"run_id":"qpd_selftest","qpd_version":1,"image":"A1","write_bytes":4096,"tcp_snd_queuelen":44,"memp_num_tcp_seg":96,"tcp_snd_buf":32768,"nodelay_setsockopt_ret":0,"nodelay_noted":1,"wr_count":2,"wr_len_min":32,"wr_len_max":4096,"wr_bytes":4128,"wm_attempts":7,"wm_avail_zero":1,"wm_avail_partial":1,"wm_progress":2,"wm_zero_len_ok":1,"wm_errmem":4,"wm_err_other":0,"wm_finished":1,"wm_left_pending":6,"tw_commit":2,"tw_commit_zero_len":1,"tw_commit_bytes":132,"tw_pbuf_added":2,"tw_pbuf_hist":[0,2,0,0,0,0],"tw_state@tcp_out.c:315":1,"tw_bytes@tcp_out.c:324":1,"tw_qfull@tcp_out.c:336":1,"tw_qproj@tcp_out.c:625":1,"tw_segfail@tcp_out.c:629":1,"cs_memp_seg@tcp_out.c:180":1,"cs_hdr@tcp_out.c:202":0,"alloc_concat_copy@tcp_out.c:508":0,"alloc_concat_rom@tcp_out.c:530":0,"alloc_seg_copy@tcp_out.c:574":1,"alloc_seg_rom@tcp_out.c:591":0,"alloc_seg_hdr@tcp_out.c:610":0,"last_qfull_tick":228,"last_qfull_queuelen":44,"last_qfull_snd_buf":32000,"last_qfull_len":32,"last_qproj_tick":228,"last_qproj_cur":43,"last_qproj_proj":45,"last_qproj_snd_buf":32000,"last_qproj_len":4096,"s_count":8,"s_no_pending":1,"s_pend_bytes":2,"s_pend_qfull":1,"s_pend_qproj":1,"s_pend_alloc":2,"s_pend_unknown":1,"s_pendq_space":2,"s_qfull_live_full":1,"s_nodelay_set":8,"s_ring_misalign":0,"ring_slots":8192}
+QPD_SELFTEST after_reset_sum got=0 want=0 OK
+QPD_SELFTEST after_reset_target_null got=1 want=1 OK
+QPD_DUMP {"run_id":"qpd_selftest_reset","qpd_version":1,"image":"A1","write_bytes":4096,"tcp_snd_queuelen":44,"memp_num_tcp_seg":96,"tcp_snd_buf":32768,"nodelay_setsockopt_ret":-999,"nodelay_noted":0,"wr_count":0,"wr_len_min":0,"wr_len_max":0,"wr_bytes":0,"wm_attempts":0,"wm_avail_zero":0,"wm_avail_partial":0,"wm_progress":0,"wm_zero_len_ok":0,"wm_errmem":0,"wm_err_other":0,"wm_finished":0,"wm_left_pending":0,"tw_commit":0,"tw_commit_zero_len":0,"tw_commit_bytes":0,"tw_pbuf_added":0,"tw_pbuf_hist":[0,0,0,0,0,0],"tw_state@tcp_out.c:315":0,"tw_bytes@tcp_out.c:324":0,"tw_qfull@tcp_out.c:336":0,"tw_qproj@tcp_out.c:625":0,"tw_segfail@tcp_out.c:629":0,"cs_memp_seg@tcp_out.c:180":0,"cs_hdr@tcp_out.c:202":0,"alloc_concat_copy@tcp_out.c:508":0,"alloc_concat_rom@tcp_out.c:530":0,"alloc_seg_copy@tcp_out.c:574":0,"alloc_seg_rom@tcp_out.c:591":0,"alloc_seg_hdr@tcp_out.c:610":0,"last_qfull_tick":0,"last_qfull_queuelen":0,"last_qfull_snd_buf":0,"last_qfull_len":0,"last_qproj_tick":0,"last_qproj_cur":0,"last_qproj_proj":0,"last_qproj_snd_buf":0,"last_qproj_len":0,"s_count":0,"s_no_pending":0,"s_pend_bytes":0,"s_pend_qfull":0,"s_pend_qproj":0,"s_pend_alloc":0,"s_pend_unknown":0,"s_pendq_space":0,"s_qfull_live_full":0,"s_nodelay_set":0,"s_ring_misalign":0,"ring_slots":8192}
+QPD_SELFTEST_RESULT PASS checks=56 failed=0 image=A1
+msh />instr_tier
+instr: tier=full (walk_segment_lists compiled=1)
+Usage: instr_tier <off|floor|full>
+msh />instr_interval
+instr: interval=100ms (10 ticks, RT_TICK_PER_SECOND=100)
+Usage: instr_interval <ms>
+msh />instr_reset bootcheck_A1
+instr: accumulators reset, run_id=bootcheck_A1
+msh />instr_dump
+{"run_id":"bootcheck_A1","cfg":{"TCP_MSS":1460,"TCP_SND_BUF":32768,"TCP_SND_QUEUELEN":44,"MEMP_NUM_TCP_SEG":96,"TCP_WND":2048,"TCP_OVERSIZE":1460,"TCP_SNDLOWAT":16384,"TCP_SNDQUEUELOWAT":22,"LWIP_WND_SCALE":0},"sampler":{"kind":"soft_timer_periodic","interval_ms":100,"tier":2,"walk_compiled":1,"tick_per_second":100},"sample_count":0,"stale_count":0,"first_sample_tick":0,"last_sample_tick":0,"sample_span_ticks":0,"gap_min_ticks":0,"gap_max_ticks":0,"trace_written":0,"trace_slots":8192,"nrtx_max":0,"nrtx_nonzero_count":0,"snd_buf_min":0,"snd_buf_max":0,"snd_buf_mean_x1000":0,"snd_buf_low_count":0,"snd_buf_low_threshold":1024,"snd_queuelen_max":0,"cwnd_min":0,"cwnd_max":0,"cwnd_mean_x1000":0,"snd_wnd_min":0,"snd_wnd_max":0,"snd_wnd_mean_x1000":0,"inflight_min":0,"inflight_max":0,"inflight_mean_x1000":0,"snd_buf_zero_count":0,"snd_buf_ge_write_count":0,"app_write_bytes":4096,"mech_app_limited":0,"mech_unsent_pending":0,"mech_ack_pending":0,"unsent_nonempty_count":0,"unsent_bytes_max":0,"unacked_nonempty_count":0,"unacked_bytes_max":0,"walk_segment_lists":1}
+msh />qdiag_dump
+QPD_DUMP {"run_id":"bootcheck_A1","qpd_version":1,"image":"A1","write_bytes":4096,"tcp_snd_queuelen":44,"memp_num_tcp_seg":96,"tcp_snd_buf":32768,"nodelay_setsockopt_ret":-999,"nodelay_noted":0,"wr_count":0,"wr_len_min":0,"wr_len_max":0,"wr_bytes":0,"wm_attempts":0,"wm_avail_zero":0,"wm_avail_partial":0,"wm_progress":0,"wm_zero_len_ok":0,"wm_errmem":0,"wm_err_other":0,"wm_finished":0,"wm_left_pending":0,"tw_commit":0,"tw_commit_zero_len":0,"tw_commit_bytes":0,"tw_pbuf_added":0,"tw_pbuf_hist":[0,0,0,0,0,0],"tw_state@tcp_out.c:315":0,"tw_bytes@tcp_out.c:324":0,"tw_qfull@tcp_out.c:336":0,"tw_qproj@tcp_out.c:625":0,"tw_segfail@tcp_out.c:629":0,"cs_memp_seg@tcp_out.c:180":0,"cs_hdr@tcp_out.c:202":0,"alloc_concat_copy@tcp_out.c:508":0,"alloc_concat_rom@tcp_out.c:530":0,"alloc_seg_copy@tcp_out.c:574":0,"alloc_seg_rom@tcp_out.c:591":0,"alloc_seg_hdr@tcp_out.c:610":0,"last_qfull_tick":0,"last_qfull_queuelen":0,"last_qfull_snd_buf":0,"last_qfull_len":0,"last_qproj_tick":0,"last_qproj_cur":0,"last_qproj_proj":0,"last_qproj_snd_buf":0,"last_qproj_len":0,"s_count":0,"s_no_pending":0,"s_pend_bytes":0,"s_pend_qfull":0,"s_pend_qproj":0,"s_pend_alloc":0,"s_pend_unknown":0,"s_pendq_space":0,"s_qfull_live_full":0,"s_nodelay_set":0,"s_ring_misalign":0,"ring_slots":8192}
+msh />qdiag_trace
+QPD_TRACE_BEGIN run_id=bootcheck_A1 written=0 retained_from=0 stride=1
+n,tick,cls,flags,d_bytewait,d_qfull,d_qproj,d_alloc,d_commit,d_pbuf
+QPD_TRACE_END run_id=bootcheck_A1
+msh />QEMU: Terminated
+

@@ -1,0 +1,2 @@
+   text	   data	    bss	    dec	    hex	filename
+ 781203	  34272	 426268	1241743	 12f28f	rtthread.elf

@@ -1,0 +1,26 @@
+diff --git a/bsp/qemu-vexpress-a9/rtconfig.h b/bsp/qemu-vexpress-a9/rtconfig.h
+index 4dfd4bd..e6f4764 100644
+--- a/bsp/qemu-vexpress-a9/rtconfig.h
++++ b/bsp/qemu-vexpress-a9/rtconfig.h
+@@ -302,7 +302,7 @@
+ #define RT_LWIP_RAW_PCB_NUM 4
+ #define RT_LWIP_UDP_PCB_NUM 4
+ #define RT_LWIP_TCP_PCB_NUM 4
+-#define RT_LWIP_TCP_SEG_NUM 44
++#define RT_LWIP_TCP_SEG_NUM 96
+ #define RT_LWIP_TCP_SND_BUF 32768
+ #define RT_LWIP_TCP_SND_QUEUELEN 44
+ #define RT_LWIP_TCP_WND 2048
+@@ -583,4 +583,12 @@
+ /* end of Onboard Peripheral Drivers */
+ /* end of Hardware Drivers Config */
+ 
++/* >>> TFG_QPILOT exploratory block (experiment/exploratory/queue-count/scripts/build_image.sh).
++ * NOT a formal Phase 1 configuration; removed again after this build. */
++#define TFG_QPILOT_DIAG 1
++#define TFG_QPILOT_IMAGE "A1"
++#define TFG_QPILOT_WRITE_BYTES 4096
++#define INSTR_APP_WRITE_BYTES 4096u
++/* <<< TFG_QPILOT */
++
+ #endif

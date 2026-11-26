@@ -1,0 +1,51 @@
+--- a/iperf/iperf.c
++++ b/iperf/iperf.c
+@@ -26,6 +26,20 @@
+ #define IPERF_PORT          5001
+ #define IPERF_BUFSZ         (4 * 1024)
+ 
++#if defined(TFG_QPILOT_DIAG) && TFG_QPILOT_DIAG
++/* EXPLORATORY queue-count pilot (bsp/qemu-vexpress-a9/experiment/exploratory/
++ * queue-count): the TCP client's per-send() size becomes the compile-time
++ * pilot value and the TCP_NODELAY setsockopt() result is recorded. Formal
++ * builds never define TFG_QPILOT_DIAG and compile exactly as before. */
++#include "qpilot_diag.h"
++#if (TFG_QPILOT_WRITE_BYTES < 1) || (TFG_QPILOT_WRITE_BYTES > IPERF_BUFSZ)
++#error "TFG_QPILOT_WRITE_BYTES must be in [1, IPERF_BUFSZ]"
++#endif
++#define IPERF_CLIENT_WRITE_BYTES  TFG_QPILOT_WRITE_BYTES
++#else
++#define IPERF_CLIENT_WRITE_BYTES  IPERF_BUFSZ
++#endif
++
+ #define IPERF_MODE_STOP     0
+ #define IPERF_MODE_SERVER   1
+ #define IPERF_MODE_CLIENT   2
+@@ -245,12 +259,17 @@
+ 
+         {
+             int flag = 1;
+-
++#if defined(TFG_QPILOT_DIAG) && TFG_QPILOT_DIAG
++            int qpd_ret =
++#endif
+             setsockopt(sock,
+                        IPPROTO_TCP,     /* set option at TCP level */
+                        TCP_NODELAY,     /* name of option */
+                        (void *) &flag,  /* the cast is historical cruft */
+                        sizeof(int));    /* length of option value */
++#if defined(TFG_QPILOT_DIAG) && TFG_QPILOT_DIAG
++            qpd_note_nodelay(qpd_ret);
++#endif
+         }
+ 
+         sentlen = 0;
+@@ -274,7 +293,7 @@
+                 sentlen = 0;
+             }
+ 
+-            ret = send(sock, send_buf, IPERF_BUFSZ, 0);
++            ret = send(sock, send_buf, IPERF_CLIENT_WRITE_BYTES, 0);
+             if (ret > 0)
+             {
+                 sentlen += ret;

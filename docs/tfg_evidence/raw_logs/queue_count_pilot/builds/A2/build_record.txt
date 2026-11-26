@@ -1,0 +1,19 @@
+image=A2 write_bytes=4096 tcp_snd_queuelen=88 memp_num_tcp_seg=96 tcp_snd_buf=32768 tcp_wnd=2048
+built_utc=2026-11-26T23:34:39.754Z
+git_head=23e7c1fb66f1a29ccde7e99e6267d08e6dc118f3
+git_branch=experiment/queue-count-pilot
+git_status_short_begin
+ M bsp/qemu-vexpress-a9/applications/instr.c
+ M components/net/lwip/lwip-2.0.3/src/api/api_msg.c
+ M components/net/lwip/lwip-2.0.3/src/core/tcp_out.c
+ M components/net/lwip/port/lwipopts.h
+?? bsp/qemu-vexpress-a9/CLAUDE_QUEUE_LIMIT_PILOT_PLAN.md
+?? bsp/qemu-vexpress-a9/applications/qpilot/
+?? bsp/qemu-vexpress-a9/experiment/exploratory/
+?? components/net/lwip/port/qpilot_hooks.h
+?? docs/tfg_evidence/raw_logs/queue_count_pilot/
+git_status_short_end
+iperf_c_state_before=prepilot
+iperf_c_sha256_built=077694f058548b846a74a753b074df0507511f90b626f017aab019b223c26cfa
+compiled_objects=183
+build_ok_utc=2026-11-26T23:35:07.742Z
