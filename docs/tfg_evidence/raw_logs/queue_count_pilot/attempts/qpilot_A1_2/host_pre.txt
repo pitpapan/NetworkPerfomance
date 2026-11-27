@@ -1,0 +1,49 @@
+utc=2026-11-27T16:50:36.112Z
+loadavg=1.47 1.52 0.98 3/318 55266
+-- top cpu
+    PID %CPU %MEM COMMAND
+  55267  200  0.1 ps
+  55247 25.0  0.2 python3
+  55065 11.8  1.1 qemu-system-arm
+  40236  9.1  9.8 claude
+  36953  4.6  9.6 claude
+  55228  3.5  0.0 cpuUsage.sh
+  23678  1.7  9.3 claude
+  54856  1.5  0.1 run_attempt.sh
+  55060  0.7  0.1 tmux: server
+-- other benchmark processes
+619 /usr/bin/iperf3 --server --interval 0
+54854 /bin/bash -c source /home/vboxuser/.claude/shell-snapshots/snapshot-bash-1795797430876-mpfevg.sh 2>/dev/null || true && shopt -u extglob 2>/dev/null || true && { \builtin unalias -- 'unsetenv'; \builtin unset -f -- 'unsetenv'; } >/dev/null 2>&1 || true && eval './experiment/exploratory/queue-count/scripts/run_attempt.sh qpilot_A1_2 A1 2>&1 | tail -3; echo "rc=${PIPESTATUS[0]}"; A=/home/vboxuser/NetworkPerfomance/docs/tfg_evidence/raw_logs/queue_count_pilot/attempts/qpilot_A1_2; grep -E "duration_reached|host_end_s_at_stop|guest_reports_at_stop|outcome" $A/meta.txt | tr '"'"'\n'"'"' '"'"' '"'"'; echo; python3 experiment/exploratory/queue-count/scripts/gate_attempt.py $A; python3 -c " import json; d=json.load(open('"'"'$A/instr_dump.json'"'"')); print('"'"'guest span'"'"', d['"'"'sample_span_ticks'"'"']/100)"; pgrep -x qemu-system-arm || echo "QEMU stopped"; tc qdisc show dev tap0' < /dev/null && pwd -P >| /tmp/claude-31a6-cwd
+55065 qemu-system-arm -M vexpress-a9 -kernel /home/vboxuser/NetworkPerfomance/bsp/qemu-vexpress-a9/experiment/exploratory/queue-count/images/A1.elf -nographic -drive file=sd.bin,format=raw,if=sd -audio none -net nic -net tap,ifname=tap0,script=no,downscript=no
+55212 bash -c stdbuf -oL iperf -s -p 5001 -i 1 -y C > '/home/vboxuser/NetworkPerfomance/docs/tfg_evidence/raw_logs/queue_count_pilot/attempts/qpilot_A1_2/host_iperf.csv' 2> '/home/vboxuser/NetworkPerfomance/docs/tfg_evidence/raw_logs/queue_count_pilot/attempts/qpilot_A1_2/host_iperf.stderr'
+55213 iperf -s -p 5001 -i 1 -y C
+55247 python3 /home/vboxuser/NetworkPerfomance/bsp/qemu-vexpress-a9/experiment/scripts/hostmon.py 55065 55213 /home/vboxuser/NetworkPerfomance/docs/tfg_evidence/raw_logs/queue_count_pilot/attempts/qpilot_A1_2/hostmon.csv
+-- established tcp
+0      0          127.0.0.1:46774     127.0.0.1:40291
+0      0          10.0.2.15:59726 160.79.104.10:443  
+0      0          10.0.2.15:53282 160.79.104.10:443  
+0      0          10.0.2.15:53290 160.79.104.10:443  
+0      0          10.0.2.15:55970 160.79.104.10:443  
+0      0          10.0.2.15:54286 160.79.104.10:443  
+0      0          10.0.2.15:46606  35.190.46.17:443  
+0      0          127.0.0.1:49158     127.0.0.1:18466
+0      0          10.0.2.15:39776 34.149.66.165:443  
+0      0          10.0.2.15:55514 160.79.104.10:443  
+0      129        127.0.0.1:40291     127.0.0.1:46774
+0      0          10.0.2.15:59718 160.79.104.10:443  
+0      0          10.0.2.15:56420  35.190.46.17:443  
+0      0          127.0.0.1:34710     127.0.0.1:33651
+0      0          10.0.2.15:44762 160.79.104.10:443  
+0      0          127.0.0.1:18466     127.0.0.1:49158
+0      0          10.0.2.15:55940 160.79.104.10:443  
+0      0          127.0.0.1:60354     127.0.0.1:40605
+0      0          10.0.2.15:55958 160.79.104.10:443  
+0      0          10.0.2.15:59476 160.79.104.10:443  
+0      0          10.0.2.15:44768 160.79.104.10:443  
+0      0          10.0.2.15:53284 160.79.104.10:443  
+0      0          10.0.2.15:53266 160.79.104.10:443  
+0      0          10.0.2.15:57700 160.79.104.10:443  
+0      0          10.0.2.15:55974 160.79.104.10:443  
+0      100    192.168.56.11:22     192.168.56.1:49567
+0      0          127.0.0.1:33651     127.0.0.1:34710
+0      0          10.0.2.15:55942 160.79.104.10:443  

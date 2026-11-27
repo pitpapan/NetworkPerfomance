@@ -1,0 +1,36 @@
+== queue-count pilot preflight 2026-11-27T16:41:08.194Z ==
+INFO  host=TFG virt=oracle nproc=2 loadavg=1.30 0.76 0.47
+INFO  git branch=experiment/queue-count-pilot head=761d711
+PASS  tool qemu-system-arm
+PASS  tool tmux
+PASS  tool iperf
+PASS  tool python3
+PASS  tool tc
+PASS  tool ping
+PASS  tool stdbuf
+PASS  tool arm-none-eabi-nm
+PASS  tool patch
+PASS  tool ss
+PASS  host receiver is iperf 2.x (iperf version 2.1.9 (14 March 2023) pthreads)
+PASS  tap0 exists
+PASS  tap0 administratively UP
+PASS  tap0 has 192.168.10.1/24
+PASS  tap0 is persistent and owned by uid 1000 (tap0: tap one_queue vnet_hdr persist user 1000)
+INFO  tap0 qdisc: qdisc netem 8001: root refcnt 2 limit 1000 delay 100ms 
+PASS  passwordless netem wrapper available (sudo -n /usr/local/sbin/tfg-set-netem)
+PASS  image A1 present, sha256 matches build record
+PASS  image A2 present, sha256 matches build record
+PASS  image A3 present, sha256 matches build record
+PASS  image A4 present, sha256 matches build record
+PASS  sd.bin present
+PASS  iperf.c carries the 3 instr hooks (N5); state=prepilot
+PASS  rtconfig.h/.config equal HEAD (no build in progress)
+PASS  no QEMU running
+PASS  no build running
+PASS  no hostmon running
+PASS  port 5001 free
+PASS  no iperf client running
+PASS  no established iperf/iperf3 connections
+INFO  iperf3 daemon (system service, idle, not used by this pilot): 619 /usr/bin/iperf3 --server --interval 0
+INFO  top CPU:  100 ps; 8.7 claude; 7.6 preflight.sh; 7.0 claude; 1.7 run_attempt.sh;
+== preflight: 0 failure(s) ==

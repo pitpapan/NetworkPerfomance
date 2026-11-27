@@ -1,105 +1,146 @@
 # Exploratory queue-count pilot — analysis
 
-**Verdict: NOT_EVALUATED.** Protocol version **v1 + A01 + A02**
-(`protocol_amendment_01.md`, made before any measurement; `protocol_amendment_02.md`,
-dual-clock stop rule, made after the smoke run and before any real attempt). Only the smoke run has been executed (INVALID, excluded
-from statistics, see below); none of the 8 real attempts has run. Measurement is blocked
-at preflight by open problem **B5**: `tap0` does not exist on the host and can only be
-created with interactive sudo, which the pilot never performs or automates
-(`scripts/preflight.sh`: 1 failure, "tap0 does not exist"). `results.csv` lists all 9
-scheduled attempts as `NOT_RUN`. Nothing below is a measurement of the question in
-`protocol.md` §2.
+**Verdict (mechanical, pre-registered rule, protocol v1 + A01 + A02): INCONCLUSIVE.**
+The single cause is that **G3 (the 4096-B control) is not evaluable**. It needs both
+control pairs, and pair 2 has no valid A1 attempt (`qpilot_A1_2` is INVALID, see
+below). G1, G2 and G4 all hold; no STOP condition is met. The protocol authorizes no
+replacement attempt. Running one would need a separate decision.
 
-Labels: SOURCE / PREDICTION / OBSERVED / UNVERIFIED as defined in `protocol.md` §2.
+Exploratory only: nothing here is Phase 1 evidence or a thesis claim. Labels: SOURCE /
+PREDICTION / OBSERVED / UNVERIFIED (`protocol.md` §2). Throughput = host-received
+goodput, mean of the per-second rows with 3 ≤ t_start < 60 s. Guest metrics = the
+`[3,60)` s window of the guest's own ticks. Derived from `results.csv` and
+`processed/*.json`, which `scripts/analyse.py` regenerates from the raw files in
+`docs/tfg_evidence/raw_logs/queue_count_pilot/attempts/`.
 
-## What was established (OBSERVED, build and firmware level only)
+## Execution and validity (OBSERVED)
 
-1. **The diagnostics do not change the formal firmware.** With all pilot source changes
-   present and `TFG_QPILOT_DIAG` undefined, the formal L2 image is byte-identical to the
-   image built from the base commit (`rtthread.bin` sha256 `f9529d8e…`; 190/190 stripped
-   objects identical). After the four pilot builds and a formal rebuild, only the two
-   objects that embed `__DATE__`/`__TIME__` differ, and only in those strings.
-   Evidence: `docs/tfg_evidence/raw_logs/queue_count_pilot/gate_off_identity.txt`.
-2. **The four images are the intended cells.** Each was built with zero warnings; the
-   compiler's own preprocessor confirms `TCP_SND_BUF=32768`, `MEMP_NUM_TCP_SEG=96`,
-   `TCP_WND=2048`, `TCP_MSS=1460`, the cell's `TCP_SND_QUEUELEN` (44/88) and write size
-   (4096/32, also as `INSTR_APP_WRITE_BYTES`), `LWIP_TCPIP_CORE_LOCKING=1`,
-   `LWIP_NETIF_TX_SINGLE_PBUF=0`; every lwIP sanity rule holds; `iperf` is linked
-   exactly once; all 13 lwIP hooks, 4 sampler hooks and the NODELAY report are linked.
-   Evidence: `raw_logs/queue_count_pilot/builds/<A1..A4>/`.
-3. **Each image boots and reports its cell, and its diagnostic counters, reset and dump
-   output agree with a scripted synthetic sequence.** `INSTR_CFG` and `QPILOT_CFG`
-   banners match the cell; `qdiag_selftest` passed 56/56 on every image and its printed
-   dumps were re-verified host-side (`BOOTCHECK_RESULT PASS`, 4/4). These boots used QEMU
-   user-mode networking and carried no pilot traffic. Evidence:
-   `raw_logs/queue_count_pilot/boot_checks/` (the earliest A3 log,
-   `A3_user_20261126T234412Z`, was captured before the host parser existed; its
-   `.check.txt` was produced afterwards with the same parser and also passes).
-4. **The host pipeline classifies crafted cases as designed.** `scripts/test_pipeline.py`
-   (synthetic fixtures in a temp directory, not measurements) reproduces GO (including,
-   since amendment 01, A4 faster in both pairs with unchanged or higher queue refusals),
-   both STOP paths tested (S1, S2), INCONCLUSIVE (failed large-write control; missing
-   valid pairs), INVALID by N19 span and by qdisc drop, and NOT_EVALUATED.
+`tap0` was set up by the user. Preflight passed with 0 failures. All runs used fresh
+boots, netem `delay 100ms` (verified before and after each run), `TCP_NODELAY` ret 0
+with the flag on every sample, the cell's write size at the netconn layer, 0 qdisc
+drops, `nrtx_max` 0 and 0 allocation failures.
 
-## Smoke run `qpilot_smoke_A3` (2026-11-27, excluded from all statistics)
+| Order | Run | Cell | Class | Goodput (Mbps) | Guest span (s) | Guest/host clock | Notes |
+|---|---|---|---|---|---|---|---|
+| 0 | `qpilot_smoke_A3` | A3 | INVALID (smoke, excluded) | 0.1020 | 58.75 | 0.973 | N19 span < 59 s under the v1 host-time stop rule → amendment 02 |
+| 1 | `qpilot_A1_1` | A1 | VALID_NORMAL | 2.4697 | 60.66 | 0.996 | |
+| 2 | `qpilot_A2_1` | A2 | VALID_NORMAL | 2.4624 | 60.25 | 0.991 | |
+| 3 | `qpilot_A3_1` | A3 | VALID_NORMAL | 0.10573 | 60.57 | 0.988 | |
+| 4 | `qpilot_A4_1` | A4 | VALID_NORMAL | 0.19863 | 60.26 | 0.994 | |
+| 5 | `qpilot_A4_2` | A4 | VALID_NORMAL | 0.18832 | 60.25 | 0.959 | host load up to 2.49, CPU idle down to 5 % |
+| 6 | `qpilot_A3_2` | A3 | VALID_NORMAL | 0.10488 | 60.50 | 0.987 | |
+| 7 | `qpilot_A2_2` | A2 | VALID_NORMAL | 2.4503 | 60.25 | 0.991 | |
+| 8 | `qpilot_A1_2` | A1 | **INVALID** | (2.3104) | 60.49 | 0.947 | timing drift 3008/3025 samples (0.56 % > 0.5 %); N8 collapse at t≈38–43 s |
 
-`tap0` was set up by the user; preflight passed with 0 failures. The smoke run (image
-A3) completed end to end (harness exit 0, console parse 0 problems) and is
-**INVALID** under the registered gate. 42 of 43 checks pass: image hash, banners,
-firmware self-test, run_id, bounds, stale 0, drift 0.1 %, `gap_max` 3 ticks, complete
-trace, `TCP_NODELAY` (ret 0, flag on every sample), write size 32 B at the netconn
-layer, diagnostic/trace alignment, detach, single connection, host duration 60.4 s,
-N8 VALID, netem 100 ms before and after, qdisc 0 drops/overlimits. The one failure is
-**N19: guest sample span 58.75 s < 59.0 s**, so the registered `[3,60)` guest window
-is only observed up to 58.75 s (2785 samples instead of the nominal 2850).
+**Why `qpilot_A1_2` is invalid.** At t ≈ 40–42 s host goodput fell to ~1.0 Mbps while
+QEMU was starved. `hostmon` shows run-delay 790 ms/s, 16 runnable processes, 1 % idle
+and QEMU CPU 116–133 ms/s; the guest lost 17 samples. This is the B1/R13 platform
+pattern (`SUPPORTED_PLATFORM_STALL` class). The trigger is not identified
+(UNVERIFIED). A VS Code remote-server instance (16 processes under `~/.vscode-server`,
+not started by the pilot) was resident on the host during every run, and its
+`cpuUsage.sh` helper appears in this attempt's pre-run snapshot only. Claude Code's own
+processes were also resident. The pilot's preflight checked for benchmark and build
+processes, not for editor servers (new `11` N22). The attempt is kept as INVALID and
+not replaced.
 
-Cause (OBSERVED): no stall. Host per-second goodput was steady (one second at 79 % of
-the median, at t = 29 s, with a QEMU CPU dip; N8 passed). The guest tick clock advanced
-58.75 s while the host saw a 60.4 s connection, a uniform ratio of 0.973. In the 24
-archived 20 ms formal-pilot runs (4096-B writes) the same ratio is 0.997–1.000,
-except the two runs already documented as host-scheduling anomalous (0.983, 0.991).
-During this 32-B transfer QEMU used about 600 ms CPU per second, against about 60–70
-when idle; run-delay was 120–310 ms/s. Lost guest ticks under this load are a
-plausible mechanism (UNVERIFIED).
+Amendment 02 (dual-clock stop) kept every real attempt's guest span ≥ 60.25 s. The
+host needed 60–63 s to reach the guest's 12th report.
 
-Consequence: the registered stop rule (host CSV reaches 60 s) and the guest-tick N19
-floor and window are incompatible at this guest-clock ratio. Changing either is a
-protocol change, not a tooling fix, so the pilot was paused before the first real
-attempt. The user chose amendment 02 (dual-clock stop: host CSV ≥ 60 s **and** the
-guest's 12th 5-second client report); under it the smoke run would not have been
-stopped at 60.4 s host time (the guest had printed 11 reports; `scripts/test_stop_rule.sh`). Tooling fix logged: `run_attempt.sh` lacked its execute
-bit, so the first invocation did not run at all (no attempt directory was created);
-the mode was fixed and the same run_id was then used for the one smoke run.
+## Paired effects (OBSERVED)
+
+| Comparison | Pair 1 | Pair 2 |
+|---|---|---|
+| A4/A3 goodput (32 B, q 88 vs 44) | 0.19863 / 0.10573 = **×1.879** | 0.18832 / 0.10488 = **×1.796** |
+| A2/A1 goodput (4096 B, q 88 vs 44) | 2.4624 / 2.4697 = **×0.997** | not evaluable (A1_2 INVALID) |
+| A4 vs A3 windowed queue refusals | 3749 vs 6001 (−38 %) | 3518 vs 6085 (−42 %) |
+| refusals per accepted write, A3 → A4 | 0.252 → 0.084 | 0.257 → 0.080 |
+
+Between-run spread (max−min)/mean: A3 0.8 %, A4 5.3 %, A2 0.5 %, A1 n/a (one valid).
+
+## What each cell looked like (OBSERVED, windowed)
+
+**A3 (32 B, q = 44), both attempts.**
+- `snd_queuelen` sat at the limit of 44 in 75–77 % of samples (median 44). Inflight was
+  1408 B = 44 × 32 B, while `snd_buf` stayed at 31360 B, i.e. 96 % of the 32 KiB byte
+  buffer free.
+- Every accepted write added exactly one pbuf (`win_pbuf_per_commit` 1.000; whole-run
+  histogram 100 % "1"). Queued bytes per queue entry were 32, and mean frames on
+  `tap0` were 86 B (32 B payload + headers). Each write went out as its own segment.
+- The application was blocked on a **current-queue-full** refusal (`tcp_out.c:336`) in
+  61–66 % of samples, with ≥ 32 B of byte space in 100 % of those samples, and the
+  live queue full in 100 % of them. It was never blocked on byte space (PEND_BYTES 0).
+  There were no projected-queue refusals (`:625`) and none of the other refusal types.
+  Refusals ran at ~105/s.
+- `cwnd` ≈ 65.5 k and `snd_wnd` ≥ 64 k, against 1.4 k inflight, so the TCP windows
+  were not binding.
+- Goodput ≈ 1408 B per ~107 ms. Host→guest ping minimum was 101.2–101.9 ms.
+
+**A4 (32 B, q = 88).**
+- Queue median 84–85, at its limit of 88 in 31–43 % of samples. Inflight median about
+  2.7 kB (max 2816 = 88 × 32 B); `snd_buf` ≈ 30 kB free; one pbuf per write; 86-B
+  frames.
+- Queue-full blocking fell to 24–36 % of samples. In **64–76 %** of samples no write
+  was pending, meaning the application was not blocked in lwIP.
+- QEMU CPU median was 830 / 715 ms per second, against ~500–540 in A3. That is below
+  the registered 900 ms/s screen.
+
+**A1/A2 (4096 B, q = 44/88), the three valid attempts (invalid A1_2 in brackets).**
+- Byte-limited. Blocked on byte space in 82–84 % of samples [76 %], with
+  `snd_buf == 0` in 96–98 % [91 %]. Queue max 24–25, far below either limit. Zero
+  queue refusals. Byte-space waits included ~3000–3400 zero-length `tcp_write()` calls
+  per run [2592]: the path that never appears as `ERR_MEM`.
+- 1.66–1.75 pbufs per accepted write [1.85]; MSS-sized frames (~1415 B).
+- Goodput ≈ 32768 B per ~106 ms, i.e. `TCP_SND_BUF`/RTT.
+
+Formal `mech_*` (reported, not reinterpreted): A3/A4 windows are **100 %
+`app_limited`**, valid A1/A2 96–98 % `ack_pending`. The formal rule labels the queue-blocked
+A3 sender as application-limited. `11` N20 is now observed, not only source-derived.
+
+## Predictions (registered before data)
+
+- **P1** (A1 vs A2: little response, byte-limited, no queue refusals): consistent in
+  the one valid pair (×0.997, 0 refusals, queue max 25). Pair 2 is unavailable.
+- **P2** (A3 queue pressure with byte space free): **observed** (above).
+- **P3** (A4 fewer queue refusals, possibly higher goodput): **observed** in both
+  pairs (−38 %/−42 % refusals; ×1.88/×1.80 goodput). Under A01, refusals are
+  descriptive only.
+- **P3′** (q = 88 may still bind): **partly**. The queue still reached its limit in
+  31–43 % of A4 samples and produced refusals, but queue blocking is no longer the
+  dominant state, and goodput rose by less than the 2× the cap would allow.
+- **P4** (no allocation failures): **observed** (0 in every run).
+
+## Conclusions, and their strength
+
+- SUPPORTED (exploratory, n = 2 per small-write cell): with 32-B blocking writes under
+  `TCP_NODELAY`, lwIP's pbuf queue-count limit (`TCP_SND_QUEUELEN` = 44) binds well
+  before the byte buffer. Each write is one pbuf and one segment, and goodput
+  corresponds to ~44 × 32 B per RTT. This is the documented lwIP property
+  (`opt.h:1208`), observed here, not a new mechanism.
+- SUPPORTED (exploratory): raising q to 88 raised small-write goodput by ×1.80–1.88 in
+  both pairs and reduced queue-full blocking and refusals. The limitation was relaxed,
+  not removed: the queue still bound intermittently.
+- UNVERIFIED: what limits A4 for the 64–76 % of the time it is not blocked in lwIP.
+  QEMU's CPU use rose to 715–830 ms/s, which is consistent with per-packet emulation
+  cost (~780 writes/s, each a separate frame) beginning to bind, but guest CPU is not
+  instrumented.
+- NOT ESTABLISHED: the large-write control. It held in pair 1, but the registered rule
+  needs both pairs, so the screen as a whole is INCONCLUSIVE rather than GO.
 
 ## What could not be established
 
-Everything about runtime behaviour: whether the queue-count limit becomes active for
-32-B writes (P2), whether q = 88 changes throughput or refusal counts (P3/P3′), the
-4096-B control (P1), the write→pbuf mapping and on-wire segment size, ACK behaviour of
-the Linux receiver, allocation failures (P4), host contention during runs, and the
-smoke run's check of the end-to-end harness on the real `tap0` path. The run harness
-(`run_attempt.sh`) has been syntax-checked and its host-side pieces tested, but it has
-never driven a real transfer.
+- G3 in pair 2, and therefore the verdict beyond INCONCLUSIVE.
+- Statistical confidence: 2 attempts per cell, and a 20 % screening convention.
+- The Linux receiver's ACK behaviour for small segments. ACK frames per data frame on
+  `tap0` were 0.56–0.83; no packet capture was available.
+- Whether the effect holds at other RTTs, buffer sizes or write sizes (not tested by
+  design).
+- Diagnostic overhead as a separate arm (not measured; formal images are proven
+  unaffected).
 
-## Source-level observations relevant to interpretation (SOURCE, not results)
+## Options (each needs a separate, recorded decision; none is taken here)
 
-- A byte-space wait in the blocking netconn path never appears as `tcp_write()`
-  `ERR_MEM` (zero-length `tcp_write()` returns `ERR_OK`); counting only `ERR_MEM` would
-  miss it. The diagnostics count it separately.
-- The formal `mech_*` classification puts every sample with `snd_buf > 0` into
-  `app_limited`; under a queue-count limitation with free bytes, those samples would be
-  labelled `app_limited` although the application is blocked in lwIP. This only matters
-  if the write size of the formal workload ever changes.
-- The source predicts (P3′) that q = 88 would still bind for 32-B writes. Under v1 that
-  would have forced INCONCLUSIVE even with a repeatable goodput effect; amendment 01
-  removed "fewer refusals at q = 88" as a GO condition for that reason (and because
-  refusal counts scale with the retry/ACK rate). Refusals are reported descriptively,
-  and a GO with continuing queue limitation at q = 88 must be reported as "cap raised,
-  not removed".
-
-## Next step
-
-The user creates `tap0` once (commands in `README.md` → Prerequisites), then the
-schedule runs unchanged: `preflight.sh`, the smoke run, then the eight attempts in
-`schedule.csv` order, then `analyse.py`. No parameter, threshold or order may change in
-between.
+1. Accept INCONCLUSIVE as the pilot's outcome.
+2. Authorize one replacement A1 attempt, with the VS Code server (and other
+   non-essential host processes) stopped, then rerun the same analysis.
+3. Propose a validation study. Under the registered rule this needs a GO, which this
+   pilot did not reach.

@@ -1,0 +1,48 @@
+utc=2026-11-27T16:49:03.706Z
+loadavg=2.22 1.60 0.95 1/312 53036
+-- top cpu
+    PID %CPU %MEM COMMAND
+  53037  400  0.1 ps
+  53017 35.7  0.2 python3
+  52817 13.6  1.0 qemu-system-arm
+  40236  9.1  9.7 claude
+  36953  4.8  9.6 claude
+  52642  1.7  0.1 run_attempt.sh
+  23678  1.7  9.3 claude
+  52816  1.2  0.1 tmux: server
+   5054  0.7 14.4 MainThread
+-- other benchmark processes
+619 /usr/bin/iperf3 --server --interval 0
+52817 qemu-system-arm -M vexpress-a9 -kernel /home/vboxuser/NetworkPerfomance/bsp/qemu-vexpress-a9/experiment/exploratory/queue-count/images/A2.elf -nographic -drive file=sd.bin,format=raw,if=sd -audio none -net nic -net tap,ifname=tap0,script=no,downscript=no
+52999 bash -c stdbuf -oL iperf -s -p 5001 -i 1 -y C > '/home/vboxuser/NetworkPerfomance/docs/tfg_evidence/raw_logs/queue_count_pilot/attempts/qpilot_A2_2/host_iperf.csv' 2> '/home/vboxuser/NetworkPerfomance/docs/tfg_evidence/raw_logs/queue_count_pilot/attempts/qpilot_A2_2/host_iperf.stderr'
+53001 iperf -s -p 5001 -i 1 -y C
+53017 python3 /home/vboxuser/NetworkPerfomance/bsp/qemu-vexpress-a9/experiment/scripts/hostmon.py 52817 53001 /home/vboxuser/NetworkPerfomance/docs/tfg_evidence/raw_logs/queue_count_pilot/attempts/qpilot_A2_2/hostmon.csv
+-- established tcp
+0      50         127.0.0.1:46774     127.0.0.1:40291
+0      0          10.0.2.15:59726 160.79.104.10:443  
+0      0          10.0.2.15:53282 160.79.104.10:443  
+0      0          10.0.2.15:53290 160.79.104.10:443  
+0      0          10.0.2.15:55970 160.79.104.10:443  
+0      0          10.0.2.15:54286 160.79.104.10:443  
+0      0          10.0.2.15:46606  35.190.46.17:443  
+0      0          127.0.0.1:49158     127.0.0.1:18466
+0      0          10.0.2.15:55514 160.79.104.10:443  
+0      0          127.0.0.1:40291     127.0.0.1:46774
+0      0          10.0.2.15:59718 160.79.104.10:443  
+0      0          10.0.2.15:56420  35.190.46.17:443  
+0      0          127.0.0.1:34710     127.0.0.1:33651
+0      0          10.0.2.15:44762 160.79.104.10:443  
+0      0          127.0.0.1:18466     127.0.0.1:49158
+0      0          10.0.2.15:55940 160.79.104.10:443  
+0      0          10.0.2.15:40518 34.149.66.165:443  
+0      0          127.0.0.1:60354     127.0.0.1:40605
+0      0          10.0.2.15:55958 160.79.104.10:443  
+0      0          10.0.2.15:59476 160.79.104.10:443  
+0      0          10.0.2.15:44768 160.79.104.10:443  
+0      0          10.0.2.15:53284 160.79.104.10:443  
+0      0          10.0.2.15:53266 160.79.104.10:443  
+0      0          10.0.2.15:57700 160.79.104.10:443  
+0      0          10.0.2.15:55974 160.79.104.10:443  
+0      0      192.168.56.11:22     192.168.56.1:49567
+0      0          127.0.0.1:33651     127.0.0.1:34710
+0      0          10.0.2.15:55942 160.79.104.10:443  

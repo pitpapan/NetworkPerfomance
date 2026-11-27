@@ -1278,3 +1278,25 @@ Update, same session, after the amendment commit (`68a9a4c`):
     11 guest reports), `analyse.py` version `v1+A01+A02` plus a descriptive guest/host
     clock ratio. `05` row 14 records the superseded v1 stop rule. Committed before any
     real attempt.
+  - Executed the 8 real attempts in the fixed order under v1 + A01 + A02 (harness
+    commit `761d711`, clean tree): 7 VALID_NORMAL; `qpilot_A1_2` INVALID (timing drift
+    3008/3025 samples, 0.56 % > 0.5 %; N8 collapse at t~38-43 s) during a host-contention
+    burst (QEMU run-delay 790 ms/s, 16 runnable processes) -- kept, not replaced. Guest
+    spans 60.25-60.66 s under the dual-clock stop.
+  - Results (`experiment/exploratory/queue-count/analysis.md`, `results.csv`): A3
+    (32 B, q 44) goodput 0.1057/0.1049 Mbps, queue at 44 in 75-77 % of samples, 1 pbuf
+    and one 32-B segment per write, 96 % of snd_buf free, blocked on current-queue-full
+    in 61-66 % of samples (never on bytes); A4 (q 88) 0.1986/0.1883 Mbps = x1.879 / x1.796,
+    refusals -38 %/-42 %, queue at limit 31-43 %, application not blocked in lwIP in
+    64-76 % of samples, QEMU CPU 715-830 ms/s; A1/A2 (4096 B) byte-limited, ~2.46 Mbps =
+    TCP_SND_BUF/RTT, pair 1 A2/A1 x0.997, pair 2 not evaluable.
+  - Mechanical verdict **INCONCLUSIVE**: G1, G2, G4 hold, no STOP condition; G3 not
+    evaluable (no valid A1 pair 2). No replacement attempt run (not authorized).
+Found (not sought), measurement phase:
+  - VS Code remote server (16 processes) resident on the host during all runs; not
+    covered by any preflight -> `11` N22.
+  - The formal `mech_*` rule labelled the queue-blocked A3/A4 sender 100 %
+    `app_limited` -> `11` N20 now observed.
+  - At q = 88 the 32-B sender is mostly not blocked in lwIP while QEMU CPU rises to
+    715-830 ms/s: a second limit (plausibly per-packet emulation cost) appears;
+    UNVERIFIED, guest CPU not instrumented.
