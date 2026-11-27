@@ -1,9 +1,11 @@
 # Exploratory pilot — lwIP pbuf queue-count limit vs. application write size
 
-> **Amended — protocol version v1 + A01.** `protocol_amendment_01.md` (2026-11-27, made
-> before any pilot measurement) replaces criterion **G2** in §10 and the last sentence of
-> **P3′** in §11; where they conflict, the amendment governs. Everything below this notice
-> is the v1 text exactly as committed in `63d5d17`.
+> **Amended — protocol version v1 + A01 + A02.** `protocol_amendment_01.md` (2026-11-27,
+> made before any pilot measurement) replaces criterion **G2** in §10 and the last sentence
+> of **P3′** in §11. `protocol_amendment_02.md` (2026-11-27, after the smoke run, before
+> any real attempt) replaces the §7 stop rule with a dual-clock stop. Where they conflict,
+> the amendments govern. Everything below this notice is the v1 text exactly as committed
+> in `63d5d17`.
 
 **Status: EXPLORATORY feasibility pilot.** Not an approved change to the TFG
 research question or to the formal Phase 1 protocol. `experiment/manifest.yaml`,

@@ -1268,3 +1268,13 @@ Update, same session, after the amendment commit (`68a9a4c`):
     any change is a protocol change (the smoke rules allow tooling fixes only). Running
     unchanged would likely burn the non-replaceable small-write slots as INVALID.
     Escalated to the user for an explicit decision.
+  - User decision (offered: dual-clock stop, fixed host 63 s, run as registered, stop
+    the pilot): **amendment 02, dual-clock stop.** `protocol_amendment_02.md`: stop only
+    when the host CSV reached 60 s AND the guest printed its 12th 5-second client
+    report; 150 s timeout -> `duration_reached=0` -> INVALID. N19 floor, windows,
+    thresholds, matrix, order, repetitions unchanged; no second smoke run. Implemented
+    (`qp_lib.sh` `stop_conditions`, `run_attempt.sh`), tested (`test_stop_rule.sh`, 7
+    checks incl. the real smoke files: A02 would not have stopped the smoke run at 60.4 s,
+    11 guest reports), `analyse.py` version `v1+A01+A02` plus a descriptive guest/host
+    clock ratio. `05` row 14 records the superseded v1 stop rule. Committed before any
+    real attempt.

@@ -119,6 +119,7 @@ note measurement_started 1
 note client_cmd_utc "$(utc)"
 note client_cmd_unix "$(date +%s.%N)"
 OFF="$(log_size "$CON")"
+CLIENT_OFF="$OFF"
 msh "iperf -c $HOST_IP -p $IPERF_PORT"
 wait_log "$CON" "$OFF" 'instr: sampler armed' 20 || die "sampler did not arm"
 wait_log "$CON" "$OFF" 'qpilot: setsockopt\(IPPROTO_TCP,TCP_NODELAY,1\)' 20 || die "no TCP_NODELAY report"
@@ -126,15 +127,18 @@ for i in $(seq 1 40); do [ -s "$CSV" ] && break; sleep 0.5; done
 [ -s "$CSV" ] || die "host CSV empty 20 s after client start"
 note first_host_row_utc "$(utc)"
 
+# Amendment 02: stop only when BOTH the host CSV reached 60 s AND the guest has
+# printed its 12th 5-second client report (>= 60 guest-s); timeout 150 s host.
 reached=0
-for i in $(seq 1 240); do   # <= 120 s
-  if awk -F, '
-      NF>=9 { split($7,t,"-"); if (t[2]-t[1] <= 1.6 && t[2] >= 60.0) f=1 }
-      NF==6 { split($4,t,"-"); if (t[2]-t[1] <= 1.6 && t[2] >= 60.0) f=1 }
-      END { exit !f }' "$CSV"; then reached=1; break; fi
+STOPINFO=""
+for i in $(seq 1 300); do
+  if STOPINFO="$(stop_conditions "$CSV" "$CON" "$CLIENT_OFF")"; then reached=1; break; fi
   sleep 0.5
 done
+note stop_rule dual_clock_A02
 note duration_reached "$reached"
+note host_end_s_at_stop "$(echo "$STOPINFO" | grep -oP 'host_end=\K\S+')"
+note guest_reports_at_stop "$(echo "$STOPINFO" | grep -oP 'guest_reports=\K\S+')"
 note stop_cmd_utc "$(utc)"
 OFF="$(log_size "$CON")"
 msh "iperf --stop"

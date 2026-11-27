@@ -194,3 +194,23 @@ tap0_stats() { # one key=value line per counter
     echo "$f=$(cat /sys/class/net/tap0/statistics/$f 2>/dev/null || echo NA)"
   done
 }
+
+# Amendment 02 (protocol_amendment_02.md) dual-clock stop condition.
+# stop_conditions <host_csv> <console_log> <offset_before_iperf_c>
+# Prints "host_end=<s> guest_reports=<n>"; returns 0 iff the host CSV has a
+# per-second row ending at >= 60.0 s AND the guest has printed >= 12 of its own
+# 5-second "iperfcNN: x Mbps!" client reports since `iperf -c` (>= 60 guest-s).
+QP_STOP_HOST_S=60.0
+QP_STOP_GUEST_REPORTS=12
+stop_conditions() {
+  local csv="$1" con="$2" off="$3" he gr
+  he="$(awk -F, '
+      NF>=9 { split($7,t,"-"); if (t[2]-t[1] <= 1.6 && t[2]+0 > m) m = t[2]+0 }
+      NF==6 { split($4,t,"-"); if (t[2]-t[1] <= 1.6 && t[2]+0 > m) m = t[2]+0 }
+      END { printf "%.1f", m+0 }' "$csv" 2>/dev/null || echo 0.0)"
+  gr="$(tail -c +"$((off + 1))" "$con" | tr -d '\r' | sed 's/\x1b\[[0-9;]*m//g' \
+        | grep -cE 'iperfc[0-9]+: [0-9]+\.[0-9]+ Mbps!' || true)"
+  echo "host_end=$he guest_reports=$gr"
+  awk -v h="$he" -v g="$gr" -v H="$QP_STOP_HOST_S" -v G="$QP_STOP_GUEST_REPORTS" \
+      'BEGIN { exit !(h + 0 >= H + 0 && g + 0 >= G + 0) }'
+}

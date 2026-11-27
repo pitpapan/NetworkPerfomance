@@ -122,5 +122,6 @@
   "cpu_idle_frac_min": 0.3282442748091603,
   "cpu_steal_sum": 0.0
  },
- "validity_class": "INVALID"
+ "validity_class": "INVALID",
+ "guest_host_clock_ratio": 0.972682119205298
 }

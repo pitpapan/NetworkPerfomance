@@ -32,7 +32,8 @@ import gate_attempt as G  # noqa: E402
 
 MSS = 1460
 # protocol.md v1 (63d5d17) as amended by protocol_amendment_01.md (before any measurement)
-PROTOCOL_VERSION = "v1+A01"
+# and protocol_amendment_02.md (dual-clock stop rule; before any real attempt)
+PROTOCOL_VERSION = "v1+A01+A02"
 CLASS_KEYS = ["no_pending", "pend_bytes", "pend_qfull", "pend_qproj", "pend_alloc", "pend_unknown"]
 
 # Pre-registered screening thresholds (protocol.md, "Decision rule"). Not to
@@ -406,7 +407,7 @@ def main():
     rows, valid = [], {}
     cols = ["order", "run_id", "cell", "kind", "pair", "write_bytes", "tcp_snd_queuelen", "status",
             "validity_class", "invalid_reasons", "anomalies", "tput_window_mbps", "tput_total_mbps",
-            "host_duration_s", "guest_span_s", "window_samples", "frac_queue_pending", "frac_pend_bytes",
+            "host_duration_s", "guest_span_s", "guest_host_clock_ratio", "window_samples", "frac_queue_pending", "frac_pend_bytes",
             "frac_no_pending", "frac_pend_unknown", "queue_pending_space_frac", "win_queue_refusals",
             "win_qfull", "win_qproj", "win_bytewait", "win_alloc", "win_pbuf_per_commit",
             "snd_buf_median", "queuelen_max", "queuelen_median", "queuelen_at_limit_frac", "inflight_median",
@@ -425,6 +426,8 @@ def main():
         gate = G.gate_attempt(adir)
         met = metrics(adir, meta, gate) if gate["validity_class"] != "ABORTED_PREMEASUREMENT" else {}
         met["validity_class"] = gate["validity_class"]
+        if gate.get("guest_span_s") and met.get("host_duration_s"):
+            met["guest_host_clock_ratio"] = gate["guest_span_s"] / met["host_duration_s"]
         with open(os.path.join(a.out, "processed", s["run_id"] + ".gate.json"), "w") as f:
             json.dump(gate, f, indent=1)
         with open(os.path.join(a.out, "processed", s["run_id"] + ".metrics.json"), "w") as f:

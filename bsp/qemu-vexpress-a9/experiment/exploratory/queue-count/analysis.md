@@ -1,7 +1,8 @@
 # Exploratory queue-count pilot — analysis
 
-**Verdict: NOT_EVALUATED.** Protocol version **v1 + A01** (`protocol_amendment_01.md`,
-made before any measurement). Only the smoke run has been executed (INVALID, excluded
+**Verdict: NOT_EVALUATED.** Protocol version **v1 + A01 + A02**
+(`protocol_amendment_01.md`, made before any measurement; `protocol_amendment_02.md`,
+dual-clock stop rule, made after the smoke run and before any real attempt). Only the smoke run has been executed (INVALID, excluded
 from statistics, see below); none of the 8 real attempts has run. Measurement is blocked
 at preflight by open problem **B5**: `tap0` does not exist on the host and can only be
 created with interactive sudo, which the pilot never performs or automates
@@ -63,8 +64,10 @@ plausible mechanism (UNVERIFIED).
 
 Consequence: the registered stop rule (host CSV reaches 60 s) and the guest-tick N19
 floor and window are incompatible at this guest-clock ratio. Changing either is a
-protocol change, not a tooling fix, so the pilot is paused before the first real
-attempt pending a decision. Tooling fix logged: `run_attempt.sh` lacked its execute
+protocol change, not a tooling fix, so the pilot was paused before the first real
+attempt. The user chose amendment 02 (dual-clock stop: host CSV ≥ 60 s **and** the
+guest's 12th 5-second client report); under it the smoke run would not have been
+stopped at 60.4 s host time (the guest had printed 11 reports; `scripts/test_stop_rule.sh`). Tooling fix logged: `run_attempt.sh` lacked its execute
 bit, so the first invocation did not run at all (no attempt directory was created);
 the mode was fixed and the same run_id was then used for the one smoke run.
 

@@ -174,7 +174,7 @@ def main():
     scenario(t, {"1": a4_bound, "2": a4_bound})
     s, res, out = run_analyse(t)
     ev = s["evaluation"]
-    chk("bound.protocol_version", s["protocol_version"], "v1+A01")
+    chk("bound.protocol_version", s["protocol_version"], "v1+A01+A02")
     chk("bound.all_valid", sorted(set(r["validity_class"] for r in res)), ["VALID_NORMAL"])
     chk("bound.G1", ev["criteria"]["G1_A3_queue_limited_with_byte_space"]["ok"], True)
     chk("bound.G2", ev["criteria"][G2KEY]["ok"], True)
