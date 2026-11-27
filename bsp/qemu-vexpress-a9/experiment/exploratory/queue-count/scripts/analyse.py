@@ -31,6 +31,8 @@ sys.path.insert(0, HERE)
 import gate_attempt as G  # noqa: E402
 
 MSS = 1460
+# protocol.md v1 (63d5d17) as amended by protocol_amendment_01.md (before any measurement)
+PROTOCOL_VERSION = "v1+A01"
 CLASS_KEYS = ["no_pending", "pend_bytes", "pend_qfull", "pend_qproj", "pend_alloc", "pend_unknown"]
 
 # Pre-registered screening thresholds (protocol.md, "Decision rule"). Not to
@@ -242,6 +244,16 @@ def read_schedule(path):
         return [r for r in csv.DictReader(f)]
 
 
+def per_s(m):
+    r, sp = m.get("win_queue_refusals"), m.get("window_span_s")
+    return (r / sp) if r is not None and sp else None
+
+
+def per_commit(m):
+    r, c = m.get("win_queue_refusals"), m.get("win_commit")
+    return (r / float(c)) if r is not None and c else None
+
+
 def flag(ok):
     return "PASS" if ok else "FAIL"
 
@@ -270,18 +282,34 @@ def evaluate(att):
                            <= TH["g1_pend_bytes_frac_max"]))
     C["G1_A3_queue_limited_with_byte_space"] = dict(evaluable=len(g1) == 2, detail=g1,
                                                      ok=len(g1) == 2 and all(r["ok"] for r in g1))
-    # G2: A4 fewer queue refusals AND throughput >= 1.20x in both pairs
+    # G2 (v1 + amendment 01): goodput A4/A3 >= 1.20 in BOTH pairs. Queue-refusal
+    # counts are DESCRIPTIVE only -- v1's "A4 fewer refusals" condition was removed
+    # before any measurement (protocol_amendment_01.md): a larger queue can raise
+    # goodput while still binding, and refusals scale with the retry (ACK) rate.
     g2 = []
     for k in pairs:
         if have(A3, k) and have(A4, k):
             r3, r4 = A3[k], A4[k]
             ratio = (r4["tput_window_mbps"] / r3["tput_window_mbps"]) if r3.get("tput_window_mbps") else None
-            g2.append(dict(pair=k, ratio=ratio, refusals_A3=r3.get("win_queue_refusals"),
-                           refusals_A4=r4.get("win_queue_refusals"),
-                           fewer=(r4.get("win_queue_refusals") or 0) < (r3.get("win_queue_refusals") or 0),
-                           faster=ratio is not None and ratio >= TH["tput_ratio_min"]))
-    C["G2_A4_fewer_refusals_and_faster"] = dict(evaluable=len(g2) == 2, detail=g2,
-                                                 ok=len(g2) == 2 and all(r["fewer"] and r["faster"] for r in g2))
+            g2.append(dict(pair=k, ratio=ratio, faster=ratio is not None and ratio >= TH["tput_ratio_min"],
+                           descriptive=dict(
+                               refusals_A3=r3.get("win_queue_refusals"), refusals_A4=r4.get("win_queue_refusals"),
+                               refusals_per_s_A3=per_s(r3), refusals_per_s_A4=per_s(r4),
+                               refusals_per_commit_A3=per_commit(r3), refusals_per_commit_A4=per_commit(r4),
+                               A4_fewer_refusals=(r4.get("win_queue_refusals") or 0)
+                               < (r3.get("win_queue_refusals") or 0))))
+    C["G2_A4_goodput_ratio_ge_threshold_both_pairs"] = dict(
+        evaluable=len(g2) == 2, detail=g2, ok=len(g2) == 2 and all(r["faster"] for r in g2))
+    # Descriptive (amendment 01 interpretation note): does A4 itself still show
+    # queue-limit evidence? If so, a GO means the cap was raised, not removed.
+    ev["a4_queue_limit_descriptive"] = [
+        dict(pair=k, frac_queue_pending=A4[k].get("frac_queue_pending"),
+             queue_pending_space_frac=A4[k].get("queue_pending_space_frac"),
+             queuelen_at_limit_frac=A4[k].get("queuelen_at_limit_frac"),
+             win_queue_refusals=A4[k].get("win_queue_refusals"),
+             still_queue_limited=(A4[k].get("win_queue_refusals") or 0) > 0
+             and (A4[k].get("frac_queue_pending") or 0) >= TH["g1_queue_pending_frac_min"])
+        for k in pairs if have(A4, k)]
     # G3: 4096-B control shows no comparable queue effect
     g3 = []
     for k in pairs:
@@ -440,7 +468,7 @@ def main():
         t = [m["tput_window_mbps"] for m in d.values() if m.get("tput_window_mbps") is not None]
         cells[c] = dict(n_valid=len(d), tput_window_mbps=t, tput_mean=mean(t),
                         tput_range_frac=((max(t) - min(t)) / mean(t)) if len(t) > 1 and mean(t) else None)
-    summary = dict(thresholds=TH, cells=cells, evaluation=ev,
+    summary = dict(protocol_version=PROTOCOL_VERSION, thresholds=TH, cells=cells, evaluation=ev,
                    attempts=[{k: r.get(k) for k in ("run_id", "cell", "kind", "status", "validity_class")}
                              for r in rows])
     with open(os.path.join(a.out, "processed", "summary.json"), "w") as f:
@@ -457,7 +485,10 @@ def main():
         print("  %-42s evaluable=%-5s %s" % (k, v["evaluable"], flag(v["ok"])))
     for k, v in ev["stop"].items():
         print("  %-42s met=%s %s" % (k, v["met"], v["detail"] if v["met"] else ""))
-    print("VERDICT (mechanical, pre-registered rule): %s" % ev["verdict"])
+    for x in ev.get("a4_queue_limit_descriptive", []):
+        print("  descriptive: A4 pair %s still_queue_limited=%s (refusals=%s, queue-pending frac=%s)" % (
+            x["pair"], x["still_queue_limited"], x["win_queue_refusals"], fmt(x["frac_queue_pending"])))
+    print("VERDICT (mechanical rule, protocol %s): %s" % (PROTOCOL_VERSION, ev["verdict"]))
     return 0
 
 

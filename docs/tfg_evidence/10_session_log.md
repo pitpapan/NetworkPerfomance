@@ -1215,3 +1215,42 @@ Still unknown after this session:
     the harness works end to end on the real `tap0` path (the smoke run exists for
     that). Diagnostic overhead was not measured as a separate arm.
   - Everything already open in `11` (N19 still blocks the formal launch).
+
+---
+
+### 2026-11-27 — Queue-count pilot: protocol amendment 01 before any measurement
+Commits: the amendment commit (carries this entry); further commits only if the
+  measurements become possible this session (recorded below if so).
+Done:
+  - At the user's explicit request, made one versioned amendment to the exploratory
+    pilot protocol before collecting any measurement:
+    `bsp/qemu-vexpress-a9/experiment/exploratory/queue-count/protocol_amendment_01.md`
+    (version v1 + A01). v1 is preserved: `protocol.md` gained only a 5-line pointer
+    notice at the top (0 lines removed; v1 sha256 `86450b99…`, commit `63d5d17`).
+  - Change: G2 no longer requires "A4 fewer windowed queue refusals than A3"; it now
+    requires only windowed goodput A4/A3 ≥ 1.20 in both pairs. Refusal counts,
+    per-second rates, per-accepted-write values and the "A4 fewer refusals" flag stay in
+    the output as descriptive evidence; A4's own queue-limit evidence is reported so a
+    GO with continuing limitation is described as "cap raised, not removed".
+  - `scripts/analyse.py` updated (G2 key renamed, `protocol_version` in
+    `processed/summary.json`); `scripts/test_pipeline.py` gained regression cases
+    (higher and unchanged A4 refusals with every other GO condition met: both GO) and an
+    INCONCLUSIVE case unrelated to refusals (failed large-write control). All 35 pipeline
+    checks, the parser and gate self-tests pass.
+  - Verified before amending that no measurement existed: no
+    `raw_logs/queue_count_pilot/attempts/`, `results.csv` 9/9 `NOT_RUN`, preflight still
+    failing only on `tap0`.
+Found (not sought):
+  - The plan wrote ">20 %" for the goodput screen; v1 registered "≥ 1.20". They differ
+    only at exact equality; the registered form is kept unchanged, as instructed.
+Failed / blocked:
+  - Measurements still blocked by B5 (`tap0` absent) at the time of the amendment commit.
+Decisions taken:
+  - Amendment as a separate file plus a pointer, not an edit of v1's §10/§11, so the
+    v1 text the predictions were registered under stays readable as it was.
+  - Supersession of the v1 G2 clause and of the 2026-11-26 entry's "taken literally"
+    decision recorded in `05` row 13 (pointer, no restated thresholds).
+  - Matrix, images, schedule, repetitions, thresholds, validity checks and smoke rules
+    unchanged.
+Still unknown after this session:
+  - All runtime questions of the pilot, pending `tap0`.

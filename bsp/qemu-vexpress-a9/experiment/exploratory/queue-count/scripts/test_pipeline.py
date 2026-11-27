@@ -162,20 +162,33 @@ def main():
         print("%s %s got=%r want=%r" % ("OK  " if good else "FAIL", name, got, want))
 
     a4_bound = dict(cls="qfull", tput=0.220, qfull_per_sample=4, snd_buf=30000, queuelen=88, inflight=2816)
+    a4_same = dict(cls="qfull", tput=0.165, qfull_per_sample=2, snd_buf=30000, queuelen=88, inflight=2816)
     a4_relieved = dict(cls="qfull", tput=0.165, qfull_per_sample=1, snd_buf=30000, queuelen=88, inflight=2816)
     a4_noeffect = dict(cls="qfull", tput=0.112, qfull_per_sample=2, snd_buf=30000, queuelen=88, inflight=1408)
+    G2KEY = "G2_A4_goodput_ratio_ge_threshold_both_pairs"
 
-    # 1. still queue-bound at 88: faster but MORE refusals -> INCONCLUSIVE (G2 'fewer' fails, no STOP)
+    # 1. AMENDMENT 01 REGRESSION (higher refusals): A4 still queue-bound at 88, 2x goodput in both
+    #    pairs but MORE windowed refusals than A3; every other GO condition holds -> GO. Under v1
+    #    this case was INCONCLUSIVE only because refusals did not fall; that must not recur.
     t = tempfile.mkdtemp(prefix="qp_test_")
     scenario(t, {"1": a4_bound, "2": a4_bound})
     s, res, out = run_analyse(t)
     ev = s["evaluation"]
+    chk("bound.protocol_version", s["protocol_version"], "v1+A01")
     chk("bound.all_valid", sorted(set(r["validity_class"] for r in res)), ["VALID_NORMAL"])
     chk("bound.G1", ev["criteria"]["G1_A3_queue_limited_with_byte_space"]["ok"], True)
-    chk("bound.G2", ev["criteria"]["G2_A4_fewer_refusals_and_faster"]["ok"], False)
+    chk("bound.G2", ev["criteria"][G2KEY]["ok"], True)
     chk("bound.G3", ev["criteria"]["G3_4096B_control_no_queue_effect"]["ok"], True)
     chk("bound.G4", ev["criteria"]["G4_no_measured_competing_cause"]["ok"], True)
-    chk("bound.verdict", ev["verdict"], "INCONCLUSIVE")
+    chk("bound.no_stop", [k for k, v in ev["stop"].items() if v["met"]], [])
+    chk("bound.refusals_higher_descriptive",
+        [d["descriptive"]["refusals_A4"] > d["descriptive"]["refusals_A3"] for d in ev["criteria"][G2KEY]["detail"]],
+        [True, True])
+    chk("bound.A4_fewer_refusals_descriptive",
+        [d["descriptive"]["A4_fewer_refusals"] for d in ev["criteria"][G2KEY]["detail"]], [False, False])
+    chk("bound.A4_still_queue_limited_reported",
+        [x["still_queue_limited"] for x in ev["a4_queue_limit_descriptive"]], [True, True])
+    chk("bound.verdict", ev["verdict"], "GO")
     a3 = [r for r in res if r["run_id"] == "qpilot_A3_1"][0]
     chk("bound.A3_frac_queue_pending", round(float(a3["frac_queue_pending"]), 2), 0.9)
     chk("bound.A3_space_frac", float(a3["queue_pending_space_frac"]), 1.0)
@@ -183,6 +196,33 @@ def main():
     chk("bound.A3_tput", float(a3["tput_window_mbps"]), 0.11)
     chk("bound.A3_bytes_per_entry", float(a3["queued_bytes_per_queue_entry_median"]), 32.0)
     chk("bound.raw_paths_recorded", a3["raw_dir"].endswith("attempts/qpilot_A3_1"), True)
+    shutil.rmtree(t)
+
+    # 1b. AMENDMENT 01 REGRESSION (unchanged refusals): A4 1.5x goodput, SAME windowed refusal
+    #     count as A3, every other GO condition holds -> GO, not INCONCLUSIVE.
+    t = tempfile.mkdtemp(prefix="qp_test_")
+    scenario(t, {"1": a4_same, "2": a4_same})
+    s, res, out = run_analyse(t)
+    ev = s["evaluation"]
+    chk("same.refusals_equal_descriptive",
+        [d["descriptive"]["refusals_A4"] == d["descriptive"]["refusals_A3"] for d in ev["criteria"][G2KEY]["detail"]],
+        [True, True])
+    chk("same.G2", ev["criteria"][G2KEY]["ok"], True)
+    chk("same.verdict", ev["verdict"], "GO")
+    shutil.rmtree(t)
+
+    # 7. INCONCLUSIVE is still reachable for a reason unrelated to refusals: the 4096-B control
+    #    fails (A2 30 % faster than A1), no STOP condition, everything else as in case 1.
+    t = tempfile.mkdtemp(prefix="qp_test_")
+    SAVED_A2 = dict(PROFILES["A2"])
+    PROFILES["A2"] = dict(PROFILES["A2"], tput=2.60 * 1.30)
+    scenario(t, {"1": a4_bound, "2": a4_bound})
+    s, res, out = run_analyse(t)
+    ev = s["evaluation"]
+    chk("control_fails.G3", ev["criteria"]["G3_4096B_control_no_queue_effect"]["ok"], False)
+    chk("control_fails.no_stop", [k for k, v in ev["stop"].items() if v["met"]], [])
+    chk("control_fails.verdict", ev["verdict"], "INCONCLUSIVE")
+    PROFILES["A2"] = SAVED_A2
     shutil.rmtree(t)
 
     # 2. relieved: faster AND fewer refusals -> GO

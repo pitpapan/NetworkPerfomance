@@ -1,6 +1,7 @@
 # Exploratory queue-count pilot — analysis
 
-**Verdict: NOT_EVALUATED.** No pilot attempt has been executed. Measurement is blocked
+**Verdict: NOT_EVALUATED.** Protocol version **v1 + A01** (`protocol_amendment_01.md`,
+made before any measurement). No pilot attempt has been executed. Measurement is blocked
 at preflight by open problem **B5**: `tap0` does not exist on the host and can only be
 created with interactive sudo, which the pilot never performs or automates
 (`scripts/preflight.sh`: 1 failure, "tap0 does not exist"). `results.csv` lists all 9
@@ -33,9 +34,10 @@ Labels: SOURCE / PREDICTION / OBSERVED / UNVERIFIED as defined in `protocol.md` 
    `A3_user_20261126T234412Z`, was captured before the host parser existed; its
    `.check.txt` was produced afterwards with the same parser and also passes).
 4. **The host pipeline classifies crafted cases as designed.** `scripts/test_pipeline.py`
-   (synthetic fixtures in a temp directory, not measurements) reproduces GO, both STOP
-   paths tested (S1, S2), INCONCLUSIVE (including the P3′ case: faster but more
-   refusals), INVALID by N19 span and by qdisc drop, and NOT_EVALUATED.
+   (synthetic fixtures in a temp directory, not measurements) reproduces GO (including,
+   since amendment 01, A4 faster in both pairs with unchanged or higher queue refusals),
+   both STOP paths tested (S1, S2), INCONCLUSIVE (failed large-write control; missing
+   valid pairs), INVALID by N19 span and by qdisc drop, and NOT_EVALUATED.
 
 ## What could not be established
 
@@ -56,8 +58,12 @@ never driven a real transfer.
   `app_limited`; under a queue-count limitation with free bytes, those samples would be
   labelled `app_limited` although the application is blocked in lwIP. This only matters
   if the write size of the formal workload ever changes.
-- The source predicts (P3′) that q = 88 would still bind for 32-B writes; if observed,
-  the registered rule yields INCONCLUSIVE rather than GO even with a throughput effect.
+- The source predicts (P3′) that q = 88 would still bind for 32-B writes. Under v1 that
+  would have forced INCONCLUSIVE even with a repeatable goodput effect; amendment 01
+  removed "fewer refusals at q = 88" as a GO condition for that reason (and because
+  refusal counts scale with the retry/ACK rate). Refusals are reported descriptively,
+  and a GO with continuing queue limitation at q = 88 must be reported as "cap raised,
+  not removed".
 
 ## Next step
 
