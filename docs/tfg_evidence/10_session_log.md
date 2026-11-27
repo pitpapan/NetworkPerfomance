@@ -1254,3 +1254,17 @@ Decisions taken:
     unchanged.
 Still unknown after this session:
   - All runtime questions of the pilot, pending `tap0`.
+Update, same session, after the amendment commit (`68a9a4c`):
+  - The user created `tap0`; `preflight.sh` passed with 0 failures.
+  - Smoke run `qpilot_smoke_A3` executed: complete, parsed, **INVALID** by the pilot's
+    N19 rule only (guest span 58.75 s < 59.0 s; 42/43 gate checks pass). No stall:
+    the guest tick clock ran at 0.973 of host time under the 32-B workload (archived
+    4096-B runs: 0.997-1.000), with QEMU at ~600 ms CPU/s. Raw:
+    `raw_logs/queue_count_pilot/attempts/qpilot_smoke_A3/`.
+  - Tooling fix (logged): `run_attempt.sh` was committed without its execute bit; the
+    first call failed with "Permission denied" before creating anything; mode fixed.
+  - Decision taken: paused before the 8 real attempts. The registered host-time stop
+    rule cannot satisfy the registered guest-tick N19 floor at this clock ratio, and
+    any change is a protocol change (the smoke rules allow tooling fixes only). Running
+    unchanged would likely burn the non-replaceable small-write slots as INVALID.
+    Escalated to the user for an explicit decision.

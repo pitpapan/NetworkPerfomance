@@ -1,7 +1,8 @@
 # Exploratory queue-count pilot — analysis
 
 **Verdict: NOT_EVALUATED.** Protocol version **v1 + A01** (`protocol_amendment_01.md`,
-made before any measurement). No pilot attempt has been executed. Measurement is blocked
+made before any measurement). Only the smoke run has been executed (INVALID, excluded
+from statistics, see below); none of the 8 real attempts has run. Measurement is blocked
 at preflight by open problem **B5**: `tap0` does not exist on the host and can only be
 created with interactive sudo, which the pilot never performs or automates
 (`scripts/preflight.sh`: 1 failure, "tap0 does not exist"). `results.csv` lists all 9
@@ -38,6 +39,34 @@ Labels: SOURCE / PREDICTION / OBSERVED / UNVERIFIED as defined in `protocol.md` 
    since amendment 01, A4 faster in both pairs with unchanged or higher queue refusals),
    both STOP paths tested (S1, S2), INCONCLUSIVE (failed large-write control; missing
    valid pairs), INVALID by N19 span and by qdisc drop, and NOT_EVALUATED.
+
+## Smoke run `qpilot_smoke_A3` (2026-11-27, excluded from all statistics)
+
+`tap0` was set up by the user; preflight passed with 0 failures. The smoke run (image
+A3) completed end to end (harness exit 0, console parse 0 problems) and is
+**INVALID** under the registered gate. 42 of 43 checks pass: image hash, banners,
+firmware self-test, run_id, bounds, stale 0, drift 0.1 %, `gap_max` 3 ticks, complete
+trace, `TCP_NODELAY` (ret 0, flag on every sample), write size 32 B at the netconn
+layer, diagnostic/trace alignment, detach, single connection, host duration 60.4 s,
+N8 VALID, netem 100 ms before and after, qdisc 0 drops/overlimits. The one failure is
+**N19: guest sample span 58.75 s < 59.0 s**, so the registered `[3,60)` guest window
+is only observed up to 58.75 s (2785 samples instead of the nominal 2850).
+
+Cause (OBSERVED): no stall. Host per-second goodput was steady (one second at 79 % of
+the median, at t = 29 s, with a QEMU CPU dip; N8 passed). The guest tick clock advanced
+58.75 s while the host saw a 60.4 s connection, a uniform ratio of 0.973. In the 24
+archived 20 ms formal-pilot runs (4096-B writes) the same ratio is 0.997–1.000,
+except the two runs already documented as host-scheduling anomalous (0.983, 0.991).
+During this 32-B transfer QEMU used about 600 ms CPU per second, against about 60–70
+when idle; run-delay was 120–310 ms/s. Lost guest ticks under this load are a
+plausible mechanism (UNVERIFIED).
+
+Consequence: the registered stop rule (host CSV reaches 60 s) and the guest-tick N19
+floor and window are incompatible at this guest-clock ratio. Changing either is a
+protocol change, not a tooling fix, so the pilot is paused before the first real
+attempt pending a decision. Tooling fix logged: `run_attempt.sh` lacked its execute
+bit, so the first invocation did not run at all (no attempt directory was created);
+the mode was fixed and the same run_id was then used for the one smoke run.
 
 ## What could not be established
 

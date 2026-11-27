@@ -66,8 +66,8 @@
    "run_id": "qpilot_smoke_A3",
    "cell": "A3",
    "kind": "smoke",
-   "status": "NOT_RUN",
-   "validity_class": ""
+   "status": "COMPLETED",
+   "validity_class": "INVALID"
   },
   {
    "run_id": "qpilot_A1_1",
