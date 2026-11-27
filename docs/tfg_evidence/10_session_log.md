@@ -1131,3 +1131,87 @@ Still unknown after this session:
     wording -- flagged, not yet acted on.
   - Everything else already open in `11`/`12`/`13`, unaffected by this
     session.
+
+---
+
+### 2026-11-26 — Exploratory queue-count pilot: implemented, built, pre-registered; measurement BLOCKED (B5)
+Commits: `b95fe26` (gated diagnostics), `63d5d17` (pre-registration, harness,
+  build/boot evidence), plus the docs commit carrying this entry and `11`.
+  Branch `experiment/queue-count-pilot`, created from `23e7c1f` (= `clean-benchmark`)
+  with a clean tree; not pushed.
+Done:
+  - Executed `bsp/qemu-vexpress-a9/CLAUDE_QUEUE_LIMIT_PILOT_PLAN.md` (user-provided)
+    up to the measurement step. Scope kept: exploratory only, separate directory
+    `bsp/qemu-vexpress-a9/experiment/exploratory/queue-count/`, raw evidence under
+    `raw_logs/queue_count_pilot/`; `manifest.yaml`, `run_matrix.csv`, Phase 0 data,
+    `set_config.sh` presets and formal conclusions untouched.
+  - Source audit of the write path (`tcp_write_checks`, `tcp_write` phases 1-3,
+    `tcp_pbuf_prealloc`, `lwip_netconn_do_writemore`, `sent_tcp`/`poll_tcp`,
+    `lwip_send`, NODELAY path, sanity rules, allocator), recorded with file:line in
+    the pilot's `protocol.md` §3.
+  - Implemented gated (`TFG_QPILOT_DIAG`) diagnostics: 13 same-line hooks in
+    `tcp_out.c`, 4 in `api_msg.c`, hook header in the lwIP port, gated sampler/
+    attach/reset hooks in `instr.c`, implementation in `applications/qpilot/`
+    (SCons `depend` group). Counts byte-space waits at the `do_writemore` level,
+    current-queue and projected-queue refusals, 5 pbuf-allocation sites and
+    segment-creation failures; per-sample class ring joined to the formal trace;
+    `qdiag_dump`/`qdiag_trace`/`qdiag_cfg`/`qdiag_selftest`.
+  - Proved the formal firmware is unaffected with the gate off: `rtthread.bin`
+    byte-identical to the 23e7c1f image (sha256 `f9529d8e…`), 190/190 stripped
+    objects identical (`raw_logs/queue_count_pilot/gate_off_identity.txt`).
+  - Built and verified 4 images (A1-A4): zero warnings, preprocessor-confirmed
+    values, all sanity rules, `iperf` linked once, hooks linked. Booted each
+    (user-mode networking, no traffic): banners match the cell, `qdiag_selftest`
+    56/56 PASS on every image, dumps re-verified host-side.
+  - Host pipeline: preflight, run harness, console parser, gate (formal criteria
+    re-implemented around the unmodified `interval_gate.py` and
+    `compute_discard_windowed_mechfrac.py`), analysis with the registered decision
+    rule, and a synthetic end-to-end test (GO/STOP/INCONCLUSIVE/INVALID/
+    NOT_EVALUATED cases all as designed). `results.csv`: 9 rows, all `NOT_RUN`;
+    `analysis.md`: `NOT_EVALUATED`.
+Found (not sought):
+  - lwIP's own default `TCP_SND_QUEUELEN` for 32768/1460 is 90 (`opt.h:1212`; the
+    port's fallback is 89, `lwipopts.h:389`); the formal pin of 44 is the minimum the
+    sanity rule allows. Not a defect; context for `08`'s pinning argument.
+  - The formal `mech_*` rule (`snd_buf > 0` -> `app_limited`) would label
+    queue-limited samples with free bytes as application-limited -> new `11` N20
+    (source-derived, non-blocking at the frozen 4096-B workload).
+  - The iperf client already sets TCP_NODELAY in the formal firmware (return value
+    unchecked); the pilot's NODELAY=1 is therefore not a deviation from formal runs.
+  - Adding even an empty object to the link permutes 5 linker-generated newlib
+    interworking veneers (identical objects, different `rtthread.bin`); hence the
+    `depend`-gated SCons group instead of an always-compiled empty file.
+  - Two harness bugs caught before any real run: Python text mode splits the
+    console's `\r\r\n` into two lines (fixed with `newline=""`), and
+    `pgrep -f "iperf -s -p 5001"` matches the invoking shell and wrappers before the
+    server (fixed with `pgrep -x iperf` + cmdline check).
+Failed / blocked:
+  - All 9 scheduled pilot runs (1 smoke + 8): NOT RUN. `tap0` is absent (B5, again
+    after a reboot); creating it needs interactive sudo, which this session must not
+    perform or automate. Preflight reports exactly that one failure and prints the
+    three commands. No measurement was approximated or substituted (the QEMU
+    user-mode boots carried no pilot traffic and produced no throughput number).
+Decisions taken:
+  - Write size compile-time (one image per cell) so each boot banner proves the
+    cell, accepting build-layout confounding (cross-write-size comparison is
+    descriptive only anyway). Q and write size cannot be varied within one boot.
+  - Same-line hooks in lwIP because `LWIP_ASSERT` embeds `__LINE__`; otherwise a
+    gate-off build would not be object-identical and the formal instrument could not
+    be shown untouched.
+  - `collect_run_meta.sh` not used for pilot rows: it hard-codes the formal
+    `results.csv` and `run_matrix.csv` lookups. Its criteria are re-implemented in
+    `gate_attempt.py`, calling the formal helper scripts unmodified.
+  - Pilot-only N19 rule: guest span >= 59.0 s (admits the formal pilot's natural
+    shortfalls up to 0.72 s); explicitly not the formal N19 decision.
+  - "Fewer queue refusals" (G2) taken literally as a lower windowed refusal count;
+    the source-based caveat that q=88 may still bind for 32-B writes (so G2 could
+    fail despite a real throughput effect, giving INCONCLUSIVE) was registered
+    before data rather than used to soften the criterion.
+  - Restored `iperf.c` to the pre-pilot file (sha256 `0f978aaa…`) after every
+    pilot build so the formal tree's N5 state is unchanged; a tracked
+    upstream->3-hook reconstruction patch now exists (N5 mitigation).
+Still unknown after this session:
+  - Every runtime question of the pilot (P1-P4 in its `protocol.md`), and whether
+    the harness works end to end on the real `tap0` path (the smoke run exists for
+    that). Diagnostic overhead was not measured as a separate arm.
+  - Everything already open in `11` (N19 still blocks the formal launch).
