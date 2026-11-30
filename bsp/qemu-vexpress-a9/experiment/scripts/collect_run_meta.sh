@@ -159,18 +159,36 @@
 # visibly for a run with a startup burst or an overrun tail (see
 # pilot20_L0_r50_1: whole-run 3.117%, windowed 3.228%, at completely
 # different sample counts, 4395 vs 2850).
+#
+# PROTOCOL alpha-1 (2026-11-30, experiment/alpha_protocol.md). With
+# `--protocol-version alpha-1 --attempt-dir DIR` this script additionally
+# runs experiment/scripts/alpha_gates.py on the attempt's own directory
+# (written by run_formal.sh) and:
+#   - adds its INVALID reasons (N19 guest-span floor 59.0 s, host [3,60)
+#     coverage, single connection, booted-image identity, sampler read-backs,
+#     dual-clock stop/watchdog, qdisc DELTAS from the attempt's own pre/post
+#     snapshots, netem representation incl. 0 ms = no netem qdisc, guest
+#     errors, host stderr, detach, required artefacts);
+#   - does NOT read tc live (the live counters are cumulative across
+#     attempts, and `delay 0ms` never exists); the legacy qdisc_* columns are
+#     filled from the attempt's qdisc_post.txt snapshot;
+#   - requires --boot-banner, --instr-json, --trace and --host-csv;
+#   - refuses --force (a recorded attempt is never re-recorded);
+#   - appends the alpha-1 columns (primary goodput_window_mbps etc.).
+# GATE_DRIFT_FRAC=0.005 and GATE_GAP_FACTOR=2 are FROZEN by alpha-1.
+# Without --protocol-version the legacy behaviour below is unchanged.
 set -euo pipefail
 
 BSP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 RESULTS_CSV="$BSP_DIR/experiment/results.csv"
-RESULTS_DIR="$BSP_DIR/experiment/results"
+RESULTS_DIR="${COLLECT_RESULTS_DIR:-$BSP_DIR/experiment/results}"   # override only for tests
 MATRIX_CSV="$BSP_DIR/experiment/run_matrix.csv"
 mkdir -p "$RESULTS_DIR"
 
 # ---- gate parameters (see header for FROZEN/PROPOSAL/diagnostic status) ---
-GATE_DRIFT_FRAC="${GATE_DRIFT_FRAC:-0.005}"   # PROPOSAL: >0.5% missing samples -> INVALID (12: drift tolerance row)
-GATE_GAP_FACTOR="${GATE_GAP_FACTOR:-2}"       # PROPOSAL: gap_max_ticks > this x nominal -> INVALID
+GATE_DRIFT_FRAC="${GATE_DRIFT_FRAC:-0.005}"   # FROZEN by alpha-1 (was PROPOSAL): >0.5% missing samples -> INVALID
+GATE_GAP_FACTOR="${GATE_GAP_FACTOR:-2}"       # FROZEN by alpha-1 (was PROPOSAL): gap_max_ticks > this x nominal -> INVALID
 DISCARD_INTERVAL_S="${DISCARD_INTERVAL_S:-3}" # FROZEN 2026-10-08 == tbd_from_pilot.discard_interval_s
                                                # (was N8_DISCARD; renamed -- feeds N8 AND the windowing step)
 RUN_DURATION_S="${RUN_DURATION_S:-60}"        # FROZEN 2026-10-08 == tbd_from_pilot.run_duration_s
@@ -181,6 +199,7 @@ N8_ALLOW="${N8_ALLOW:-0}"                     # documented diagnostic setting, n
 RUN_ID=""; CONFIG=""; SET=""; RTT_TARGET=""; REP=""; BYTES=""; DURATION=""
 UBUNTU_MBPS=""; MEASURED_RTT=""; RTT_MBPS=""; INSTR_JSON=""; HOST_CSV=""; TRACE=""
 HOST_CONN_INDEX="0"; BOOT_BANNER=""; ERRORS="none"; NOTES=""; FORCE="no"
+PROTOCOL_VERSION=""; ATTEMPT_DIR=""
 
 while [ "$#" -gt 0 ]; do
   case "$1" in
@@ -202,6 +221,9 @@ while [ "$#" -gt 0 ]; do
     --errors)         ERRORS="$2"; shift 2 ;;
     --notes)          NOTES="$2"; shift 2 ;;
     --force)          FORCE="yes"; shift 1 ;;
+    --protocol-version) PROTOCOL_VERSION="$2"; shift 2 ;;
+    --attempt-dir)    ATTEMPT_DIR="$2"; shift 2 ;;
+    --results-csv)    RESULTS_CSV="$2"; shift 2 ;;
     *) echo "FATAL: unknown argument '$1'" >&2; exit 1 ;;
   esac
 done
@@ -209,6 +231,17 @@ done
 for req in RUN_ID CONFIG RTT_TARGET REP; do
   [ -n "${!req}" ] || { echo "FATAL: --${req,,} is required (see header)" >&2; exit 1; }
 done
+case "$PROTOCOL_VERSION" in
+  "") ;;
+  alpha-1)
+    [ "$FORCE" = "no" ] || { echo "FATAL: --force is not allowed under alpha-1" >&2; exit 1; }
+    for req in ATTEMPT_DIR BOOT_BANNER INSTR_JSON TRACE HOST_CSV; do
+      [ -n "${!req}" ] || { echo "FATAL: alpha-1 requires the ${req} argument" >&2; exit 1; }
+    done
+    [ -d "$ATTEMPT_DIR" ] || { echo "FATAL: --attempt-dir not found: $ATTEMPT_DIR" >&2; exit 1; }
+    ;;
+  *) echo "FATAL: unknown --protocol-version '$PROTOCOL_VERSION'" >&2; exit 1 ;;
+esac
 
 COMPLETE_MARKER="$RESULTS_DIR/${RUN_ID}.complete"
 if [ -f "$COMPLETE_MARKER" ] && [ "$FORCE" != "yes" ]; then
@@ -239,7 +272,9 @@ VALID="yes"; REASON=""
 add_reason() { VALID="no"; REASON="${REASON:+$REASON; }$1"; }
 
 # ---- gate: wrong TCP configuration was compiled (boot banner, optional) ----
-if [ -n "$BOOT_BANNER" ]; then
+if [ -n "$BOOT_BANNER" ] && [ -n "$PROTOCOL_VERSION" ] && [ ! -f "$BOOT_BANNER" ]; then
+  add_reason "required output/metadata field missing: boot banner file not found: $BOOT_BANNER"
+elif [ -n "$BOOT_BANNER" ]; then
   [ -f "$BOOT_BANNER" ] || { echo "FATAL: --boot-banner file not found: $BOOT_BANNER" >&2; exit 1; }
   BB_LINE="$(grep -m1 '^INSTR_CFG' "$BOOT_BANNER" || true)"
   if [ -z "$BB_LINE" ]; then
@@ -549,8 +584,23 @@ else
   add_reason "required output/metadata field missing: no host-side per-second CSV provided (N8 gate cannot run)"
 fi
 
+# ---- alpha-1 gates (attempt directory; replaces the live tc reads) ----------
+ALPHA_JSON=""
+if [ "$PROTOCOL_VERSION" = "alpha-1" ]; then
+  ALPHA_JSON="$(python3 "$SCRIPT_DIR/alpha_gates.py" "$ATTEMPT_DIR" 2>&1)" \
+    || { echo "FATAL: alpha_gates.py failed: $ALPHA_JSON" >&2; exit 1; }
+  while IFS= read -r r; do
+    [ -n "$r" ] && add_reason "$r"
+  done < <(python3 -c 'import json,sys; [print(r.replace("\n"," ")) for r in json.loads(sys.argv[1])["invalid_reasons"]]' "$ALPHA_JSON")
+  if [ -z "$MEASURED_RTT" ]; then
+    MEASURED_RTT="$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["fields"].get("measured_rtt_ms",""))' "$ALPHA_JSON")"
+  fi
+fi
+
 # ---- gate: wrong netem delay was active ------------------------------------
-if command -v tc >/dev/null 2>&1 && ip link show tap0 >/dev/null 2>&1; then
+if [ -n "$PROTOCOL_VERSION" ]; then
+  : # alpha-1: netem/qdisc judged from the attempt's own snapshots (alpha_gates.py)
+elif command -v tc >/dev/null 2>&1 && ip link show tap0 >/dev/null 2>&1; then
   QLINE="$(tc qdisc show dev tap0 2>/dev/null || true)"
   if [ -n "$QLINE" ]; then
     if ! echo "$QLINE" | grep -q "delay ${RTT_TARGET}ms"; then
@@ -560,14 +610,20 @@ if command -v tc >/dev/null 2>&1 && ip link show tap0 >/dev/null 2>&1; then
 fi
 
 # ---- live qdisc counters (another benchmark instance / drops) -------------
-QSTATS="$(tc -s qdisc show dev tap0 2>/dev/null || true)"
+if [ -n "$PROTOCOL_VERSION" ]; then
+  QSTATS="$(cat "$ATTEMPT_DIR/qdisc_post.txt" 2>/dev/null || true)"   # cumulative snapshot; gates use deltas
+else
+  QSTATS="$(tc -s qdisc show dev tap0 2>/dev/null || true)"
+fi
 PACKETS="$(echo "$QSTATS" | grep -oP '\d+(?= pkt)' | head -1 || echo "")"
 DROPPED="$(echo "$QSTATS" | grep -oP 'dropped \K[0-9]+' | head -1 || echo "")"
 OVERLIMITS="$(echo "$QSTATS" | grep -oP 'overlimits \K[0-9]+' | head -1 || echo "")"
 BACKLOG="$(echo "$QSTATS" | grep -oP 'backlog \K[0-9a-zA-Z]+' | head -1 || echo "")"
 
-[ "${DROPPED:-0}" = "0" ]    || add_reason "qdisc dropped=$DROPPED due to netem queue exhaustion"
-[ "${OVERLIMITS:-0}" = "0" ] || add_reason "qdisc overlimits=$OVERLIMITS"
+if [ -z "$PROTOCOL_VERSION" ]; then
+  [ "${DROPPED:-0}" = "0" ]    || add_reason "qdisc dropped=$DROPPED due to netem queue exhaustion"
+  [ "${OVERLIMITS:-0}" = "0" ] || add_reason "qdisc overlimits=$OVERLIMITS"
+fi
 if [ "$ERRORS" != "none" ] && [ -n "$ERRORS" ]; then add_reason "iperf connection terminated abnormally: $ERRORS"; fi
 
 # ---- VALIDITY_CLASS: computed last, after every gate above has run --------
@@ -614,11 +670,27 @@ else:
 PY
 )"
 fi
+if [ -n "$PROTOCOL_VERSION" ]; then
+  # alpha-1: whole-connection fields are diagnostics; an attempt without them
+  # is still recorded (alpha_gates.py has already made it INVALID).
+  BYTES="${BYTES:-NA}"; DURATION="${DURATION:-NA}"; UBUNTU_MBPS="${UBUNTU_MBPS:-NA}"
+fi
 for req in BYTES DURATION UBUNTU_MBPS; do
   [ -n "${!req}" ] || { echo "FATAL: --${req,,} is required, and no --host-csv fallback was usable (see header)" >&2; exit 1; }
 done
 
 # ---- append ----------------------------------------------------------------
+ALPHA_COLS="protocol_version,attempt_slot,attempt_number,image_sha256,goodput_window_mbps,goodput_window_bytes,goodput_window_rows,goodput_window_zero_rows,guest_span_s,host_conn_duration_s,guest_host_span_ratio,window_lo_tick,window_hi_tick,window_first_retained_tick,window_last_retained_tick,window_end_observed,qdisc_delta_packets,qdisc_delta_dropped,qdisc_delta_overlimits,netem_pre_ok,netem_post_ok,duration_reached,stop_met_last,trace_vs_dump_mech_match"
+ALPHA_VALUES="$(python3 -c '
+import json, sys
+cols = sys.argv[1].split(",")
+f = json.loads(sys.argv[2])["fields"] if sys.argv[2] else {}
+print(",".join(str(f.get(c, "")).replace(",", ";") for c in cols))
+' "$ALPHA_COLS" "$ALPHA_JSON")"
+if [ -f "$RESULTS_CSV" ] && [ "$(head -1 "$RESULTS_CSV" | awk -F, '{print NF}')" != "61" ]; then
+  echo "FATAL: $RESULTS_CSV header is not the 61-column alpha-1 header; refusing to append a misaligned row" >&2
+  exit 1
+fi
 if [ ! -f "$RESULTS_CSV" ]; then
   {
     printf 'run_id,cell_id,set,config_id,tcp_snd_buf,tcp_snd_queuelen,memp_num_tcp_seg,tcp_wnd,'
@@ -629,7 +701,8 @@ if [ ! -f "$RESULTS_CSV" ]; then
     printf 'runtime_or_socket_errors,valid,validity_class,invalid_reason,anomaly_reason,notes,instr_fields,'
     printf 'window_discard_s,window_duration_s,window_sample_count,'
     printf 'window_mech_app_limited,window_mech_unsent_pending,window_mech_ack_pending,'
-    printf 'window_mech_app_limited_pct,window_mech_unsent_pending_pct,window_mech_ack_pending_pct\n'
+    printf 'window_mech_app_limited_pct,window_mech_unsent_pending_pct,window_mech_ack_pending_pct,'
+    printf '%s\n' "$ALPHA_COLS"
   } > "$RESULTS_CSV"
 fi
 
@@ -646,7 +719,7 @@ fi
 # CSV-escape fields that may contain ',' or ';' (REASON, NOTES, INSTR_BLOB)
 csvq() { printf '"%s"' "$(echo -n "$1" | sed 's/"/""/g')"; }
 
-printf '%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s\n' \
+printf '%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s\n' \
   "$RUN_ID" "$CELL_ID" "$SET" "$CONFIG" "$SND_BUF" "$QUEUELEN" "$SEG" "$TCP_WND" \
   "$RTT_TARGET" "$MEASURED_RTT" "$REP" \
   "$BYTES" "$DURATION" "$UBUNTU_MBPS" "$RTT_MBPS" \
@@ -655,7 +728,7 @@ printf '%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,
   "$ERRORS" "$VALID" "$VALIDITY_CLASS" "$(csvq "$REASON")" "$(csvq "$ANOMALY_REASON")" "$(csvq "$NOTES")" "$(csvq "$INSTR_BLOB")" \
   "$WINDOW_DISCARD_S" "$WINDOW_DURATION_S" "$WINDOW_SAMPLE_COUNT" \
   "$WINDOW_APP" "$WINDOW_UNSENT" "$WINDOW_ACK" \
-  "$WINDOW_APP_PCT" "$WINDOW_UNSENT_PCT" "$WINDOW_ACK_PCT" >> "$RESULTS_CSV"
+  "$WINDOW_APP_PCT" "$WINDOW_UNSENT_PCT" "$WINDOW_ACK_PCT" "$ALPHA_VALUES" >> "$RESULTS_CSV"
 
 echo "== recorded $RUN_ID ($CELL_ID, $CONFIG, rep $REP, ${RTT_TARGET}ms) -> valid=$VALID validity_class=$VALIDITY_CLASS ${REASON:+($REASON)} ${ANOMALY_REASON:+[anomaly: $ANOMALY_REASON]} =="
 echo "-- appended to $RESULTS_CSV"
@@ -673,6 +746,8 @@ if [ "$ARTIFACTS_OK" = "yes" ]; then
     echo "run_id=$RUN_ID"
     echo "recorded_utc=$(date -u +%Y%m%dT%H%M%SZ)"
     echo "valid=$VALID"
+    echo "validity_class=$VALIDITY_CLASS"
+    echo "protocol_version=${PROTOCOL_VERSION:-legacy}"
     echo "instr_json=${INSTR_JSON:-none}"
     echo "host_csv=${HOST_CSV:-none}"
     echo "trace=${TRACE:-none}"

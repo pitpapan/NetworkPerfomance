@@ -1,0 +1,11 @@
+RT_LWIP_TCP_SND_BUF=8196 (want 8196)
+RT_LWIP_TCP_SND_QUEUELEN=22 (want 22)
+RT_LWIP_TCP_SEG_NUM=40 (want 40)
+RT_LWIP_TCP_WND=2048 (want 2048)
+TCP_MSS=1460 (want 1460)
+LWIP_WND_SCALE=0 (want 0)
+LWIP_TCPIP_CORE_LOCKING=1 (want 1)
+sanity: MEMP_NUM_TCP_SEG >= TCP_SND_QUEUELEN               OK
+sanity: TCP_SND_BUF >= 2*TCP_MSS                           OK
+sanity: TCP_SND_QUEUELEN >= 2*(TCP_SND_BUF/TCP_MSS) = 10   OK
+sanity: TCP_SND_BUF <= 0xFFFF (u16 snd_buf)                OK

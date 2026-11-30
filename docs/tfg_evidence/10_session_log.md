@@ -1463,3 +1463,45 @@ Decisions taken (with reasons):
 - **Collector amended, not duplicated** — `collect_run_meta.sh` stays the single
   formal collector; the alpha-1 gates are added behind
   `--protocol-version alpha-1`.
+
+**Stage 3 — runner, collector amendment, images, verification, readiness (commit recorded in Stage 4's text).**
+- New tracked entry points in `experiment/scripts/`: `formal_lib.sh`,
+  `formal_preflight.sh`, `run_formal.sh` (one attempt), `parse_formal_console.py`,
+  `host_window.py` (primary goodput), `alpha_gates.py` (alpha-1 gates),
+  `record_formal.sh` (hands one attempt to the formal collector),
+  `make_formal_schedule.py` → `experiment/formal_schedule.csv` (seed 20261130,
+  114 slots), `run_formal_campaign.py` (driver, append-only ledger
+  `experiment/formal_attempts.csv`, checkpoint), `build_formal_images.sh`,
+  `tests/test_alpha.sh`. Reused (adapted, cited in headers) from the audited
+  queue-count harness: pipe-pane console capture, console parsing, dual-clock
+  stop, pre/post qdisc snapshots. Not reused: its workload, images, segment pool,
+  diagnostics, GO/STOP logic.
+- `collect_run_meta.sh` stays the only formal collector; alpha-1 behaviour is
+  behind `--protocol-version alpha-1` (legacy path unchanged).
+- Images built once (`raw_logs/formal_alpha/builds/{L0,L1,L2,STOCK}/`): zero
+  warnings, effective macros verified with the preprocessor, iperf linked once,
+  instr hooks linked, no `qpd_` symbols. ELF sha256: L0 `6dd5bd6c…`, L1
+  `691658df…`, L2 `8a75c84f…`, STOCK `32238fc5…`. `rtconfig.h`/`.config`
+  restored to HEAD.
+- Verification: `tests/test_alpha.sh` 25/25 (N19 short/qualifying/truncated and
+  the exact 59.0-s boundary; host-window arithmetic incl. zero rows and missing/
+  partial rows; real compliant collapse → `VALID_ANOMALOUS`; drop delta, wrong
+  image, watchdog, wrong 0-ms representation → `INVALID`; archived 20-ms pilot
+  reproduces `13`'s published means; identity, missing artefacts, duplicate
+  recording, reused run_id, `--force`, ledger states).
+- Readiness (outside the formal repetitions, `experiment/readiness_results.csv`):
+  `ready_L2_000_1` `VALID_ANOMALOUS` (window goodput 26.54 Mbps; N8 dip to 69.9 %
+  of median at t≈18 s with gaps in hostmon's own 1-Hz timestamps and QEMU at
+  ~930 ms/s), `ready_L2_500_1` `VALID_NORMAL` (0.524288 Mbps = 32768 B per
+  0.5 s). Both conditions passed first time; no correction was needed.
+
+Found (not sought), Stage 3:
+- At 0 ms added delay QEMU's threads used ~0.93 CPU-s per wall-second for the
+  whole transfer — the 0-ms platform cells run the emulator near one core of a
+  2-vCPU host.
+- The registered `measured_rtt_ms` (ping average) includes the first probe,
+  which carries an ARP exchange through the delayed direction: 552 ms average at
+  500 ms vs 501 ms for probes 8–10. Raw per-probe output is kept; the analysis
+  reports the registered average and labels the per-probe median separately.
+- `tfg-set-netem` delete-then-replace gives a new netem handle (8001 → 8002);
+  the delta gate compares handles and would refuse a mid-attempt change.

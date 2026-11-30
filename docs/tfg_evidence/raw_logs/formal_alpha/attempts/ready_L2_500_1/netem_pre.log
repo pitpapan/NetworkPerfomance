@@ -1,0 +1,4 @@
+before:
+qdisc fq_codel 0: root refcnt 2 limit 10240p flows 1024 quantum 1514 target 5ms interval 100ms memory_limit 32Mb ecn drop_batch 64 
+apply/verify for 500 ms:
+qdisc netem 8002: root refcnt 2 limit 1000 delay 500ms

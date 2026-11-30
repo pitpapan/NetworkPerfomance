@@ -1,0 +1,35 @@
+{
+ "run_id": "ready_L2_500_1",
+ "problems": [],
+ "boot_banner_count": 1,
+ "interval_readback": [
+  "instr: interval=20ms (2 ticks)"
+ ],
+ "tier_readback": [
+  "instr: tier=full"
+ ],
+ "sampler_armed": [
+  "instr: sampler armed on fd=4 interval=20ms (2 ticks) tier=2"
+ ],
+ "guest_errors": [],
+ "guest_iperf_reports": [
+  "[I/iperf] iperfc01: 0.4170 Mbps!",
+  "[I/iperf] iperfc01: 0.5240 Mbps!",
+  "[I/iperf] iperfc01: 0.5220 Mbps!",
+  "[I/iperf] iperfc01: 0.5230 Mbps!",
+  "[I/iperf] iperfc01: 0.5220 Mbps!",
+  "[I/iperf] iperfc01: 0.5220 Mbps!",
+  "[I/iperf] iperfc01: 0.5220 Mbps!",
+  "[I/iperf] iperfc01: 0.5230 Mbps!",
+  "[I/iperf] iperfc01: 0.5210 Mbps!",
+  "[I/iperf] iperfc01: 0.5230 Mbps!",
+  "[I/iperf] iperfc01: 0.5230 Mbps!",
+  "[I/iperf] iperfc01: 0.5210 Mbps!"
+ ],
+ "disconnect_lines": [
+  "msh />[W/iperf] Disconnected, iperf server shut down!"
+ ],
+ "instr_dump_count": 2,
+ "instr_trace_rows": 3035,
+ "instr_trace_begin": "INSTR_TRACE_BEGIN run_id=ready_L2_500_1 written=3035 retained_from=0 stride=1"
+}

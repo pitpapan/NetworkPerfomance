@@ -1,0 +1,16 @@
+instr: accumulators reset, run_id=ready_L2_000_1
+msh />[I/iperf] Connect to iperf server successful!
+instr: sampler armed on fd=4 interval=20ms (2 ticks) tier=2
+[I/iperf] iperfc01: 17.7530 Mbps!
+[I/iperf] iperfc01: 28.5270 Mbps!
+[I/iperf] iperfc01: 28.8680 Mbps!
+[I/iperf] iperfc01: 17.9690 Mbps!
+[I/iperf] iperfc01: 20.8200 Mbps!
+[I/iperf] iperfc01: 28.2910 Mbps!
+[I/iperf] iperfc01: 31.4960 Mbps!
+[I/iperf] iperfc01: 28.5470 Mbps!
+[I/iperf] iperfc01: 18.1140 Mbps!
+[I/iperf] iperfc01: 32.1780 Mbps!
+[I/iperf] iperfc01: 29.8180 Mbps!
+[I/iperf] iperfc01: 31.1680 Mbps!
+msh />[W/iperf] Disconnected, iperf server shut down!
