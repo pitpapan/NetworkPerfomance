@@ -176,9 +176,10 @@ def reconcile_orphans(schedule, ledger):
     if not os.path.isdir(ATTEMPTS):
         return 0
     for d in sorted(os.listdir(ATTEMPTS)):
-        if not d.startswith("fa_") or d in known:
-            continue
         adir = os.path.join(ATTEMPTS, d)
+        # attempt directories only: <run_id>.driver.log files live beside them
+        if not d.startswith("fa_") or d in known or not os.path.isdir(adir):
+            continue
         m = meta_of(adir)
         slot = by_slot.get(m.get("slot_id"))
         if slot is None:
@@ -302,6 +303,12 @@ def selftest():
     chk("two_invalid_exhausted", slot_states(sch, L)["A-r1"]["state"], "EXHAUSTED")
     L.append(dict(slot_id="B-r1", validity_class="VALID_ANOMALOUS"))
     chk("anomalous_fills", slot_states(sch, L)["B-r1"]["state"], "FILLED")
+    import tempfile
+    global ATTEMPTS
+    saved, ATTEMPTS = ATTEMPTS, tempfile.mkdtemp()
+    open(os.path.join(ATTEMPTS, "fa_X_r1_a1.driver.log"), "w").write("log")
+    chk("driver_log_is_not_an_orphan", reconcile_orphans(sch, []), 0)
+    ATTEMPTS = saved
     chk("run_id_shape", run_id_for(dict(cell_id="PN-STK-050", rep="3"), 2), "fa_PNSTK050_r3_a2")
     chk("run_id_len_ok", len(run_id_for(dict(cell_id="PN-STK-050", rep="3"), 2)) <= 31, True)
     print("CAMPAIGN_SELFTEST %s" % ("PASS" if ok else "FAIL"))
