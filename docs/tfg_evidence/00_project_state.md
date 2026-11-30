@@ -17,7 +17,9 @@ This block supersedes the rows of the 2026-09-29 table that are marked
 | Primary goodput | host receiver bytes in `[3,60)` s × 8 / 57 s, exactly 57 aligned rows required, no fallback | DESIGN DECISION (alpha-1) |
 | Coverage | N19 closed prospectively: guest span ≥ 59.0 s; dual-clock stop; 180 s watchdog | DESIGN DECISION (alpha-1) |
 | Delay factor | legacy column `rtt_ms` = configured added one-way delay on the ACK path; 0 = no netem qdisc | DESIGN DECISION (naming) |
-| Formal data | see `docs/tfg_alpha/` for the campaign status and results; none existed before alpha-1 | — |
+| Formal data | **campaign complete 2026-11-30**: 19 cells × 6 = 114/114 accepted (94 VALID_NORMAL, 20 VALID_ANOMALOUS, 0 INVALID). Status/results: `docs/tfg_alpha/STATUS.md`, `docs/tfg_alpha/results/`; claims with statuses: `docs/tfg_alpha/claims.md` | VERIFIED (ledger + collector rows) |
+| Main finding (50–500 ms) | send-buffer byte capacity binding: "bytes exhausted, all sent" 94.8–99.7 % of samples, goodput ×2.00 per buffer doubling and 97–100 % of `TCP_SND_BUF/RTT`; cwnd/snd_wnd never below the buffer in samples | SUPPORTED (interpretation; measurements VERIFIED) |
+| 0-ms platform cells | byte space free ~95 %, goodput ~30 Mbit/s not rising with buffer, host stalls in all 18 runs; limit not identified | INCONCLUSIVE (mechanism) |
 | Closed exploratory study | queue-count study, verdict `INCONCLUSIVE`, supplement `INVALID`, copies in `docs/tfg_alpha/queue_count_study/` (source commit `2733eeb`, local branch only) | VERIFIED (files) |
 | Ignored dependency | `iperf.c` reconstructable from `experiment/deps/` (patch + `check_deps.sh`, sha256-verified) | VERIFIED |
 | `tap0` | present 2026-11-30 as a persistent tap owned by uid 1000 with 192.168.10.1/24 (B5 does not reproduce today; it recurs after a reboot) | OBSERVED 2026-11-30 |

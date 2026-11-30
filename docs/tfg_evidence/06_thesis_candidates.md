@@ -62,6 +62,10 @@
   host-clock agreement; trigger design ≠ scheduling-free instants; 32768 =
   largest tested; sampled zero = observed zero).
 
+- **Formal results (2026-11-30):** the inventory of formal-result claims, with
+  kind and status, is `docs/tfg_alpha/claims.md` (C1–C26). It supersedes this
+  file's "Not yet supported" first bullet for the configurations measured.
+
 ## Not yet supported (do not write as if proven)
 
 - Any quantitative claim about how `TCP_SND_BUF`, `TCP_SND_QUEUELEN`, or `MEMP_NUM_TCP_SEG` actually affect throughput or RTT — **zero formal Phase 1 data exists**.

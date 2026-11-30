@@ -19,6 +19,9 @@
 - The closed queue-count study (verdict `INCONCLUSIVE`, supplement `INVALID`)
   is copied with provenance to `docs/tfg_alpha/queue_count_study/`; its source
   commit `2733eeb` is on the local branch `experiment/queue-count-pilot` only.
+- **Formal campaign complete (2026-11-30):** 114/114 accepted, 0 INVALID; thesis
+  draft with all chapters, claims register and reproduction notes in
+  `docs/tfg_alpha/` (`STATUS.md` first).
 - Read the sender-state fields with their alpha-1 labels: `mech_app_limited` =
   byte space free (not proof of application limitation, `11` N20).
 

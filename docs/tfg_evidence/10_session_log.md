@@ -1505,3 +1505,62 @@ Found (not sought), Stage 3:
   reports the registered average and labels the per-probe median separately.
 - `tfg-set-netem` delete-then-replace gives a new netem handle (8001 → 8002);
   the delta gate compares handles and would refuse a mid-attempt change.
+
+**Stage 4 — formal campaign (commits `baf8379`, `88079bc`, `68a98e3`, `ddae6c9`).**
+- Rounds 1, 2–3 and 4–6 run as three background batches; the host was left idle
+  during each, and thesis chapters were written between batches (`41181c6`,
+  `ac634d4`). Result: 114 attempts for 114 slots — 94 `VALID_NORMAL`, 20
+  `VALID_ANOMALOUS`, 0 `INVALID`, 0 replacements, 0 aborts.
+- The first launch of rounds 2–3 halted before any attempt: the driver's orphan
+  reconciliation treated `<run_id>.driver.log` files as attempt directories.
+  Fixed (directories only, regression check) and committed before relaunch
+  (`88079bc`); orchestration only.
+- `thesis/alpha` pushed to `origin` at the user's explicit request (after rounds
+  2–3 and again after the campaign).
+
+**Stage 5 — analysis (`af05689`).** `analyse_formal.py` →
+`docs/tfg_alpha/results/` (tables, per-run/per-cell CSV, 4 SVG figures);
+regenerates byte-identically; asserts its window counts equal the collector's.
+
+**Stage 6 — thesis and summaries (this commit).** Chapters 5–8 written;
+`claims.md` (C1–C26 with kind/status), `STATUS.md`, `REPRODUCE.md`; `00`, `06`,
+`HANDOFF` current-state blocks extended; `11` N2/N3/N6/N14/N16/N18/A1/A3
+annotated, N24 added.
+
+Found (not sought), Stages 4–6:
+- A `git add` issued outside the harness and the coordinator ran at 17:42:55Z,
+  inside the transfer window of `fa_P1L2050_r2_a1` (host t≈49 s). Its telemetry
+  shows no disturbance; it is `VALID_NORMAL` under the registered gates and was
+  not reclassified. Recorded in `STATUS.md` and the thesis (§5.1).
+- The primary metric is quantized at 500 ms (`11` N24): every window second in
+  all 30 500-ms attempts carries exactly 2×`TCP_SND_BUF` bytes, so the six runs
+  of each 500-ms cell are identical. SD = 0 there is resolution, not stability.
+- The 4 500-ms `VALID_ANOMALOUS` flags are the N16 trailing-bin mechanism,
+  triggered by the dual-clock stop's > 60 s host connection.
+- All 18 0-ms runs show a host-stall signature (11–18 missed hostmon seconds,
+  QEMU run-delay peaks 578–796 ms/s); outside that set only 2 of 96 runs missed
+  a hostmon second.
+- The lowest PINNED/50-ms run (1.1969 Mbit/s) is the campaign's lowest
+  guest/host span ratio (0.960): the guest clock ran slow; not N8-flagged.
+- `unsent_bytes_max` = `TCP_SND_BUF − 4096` at every ladder point, which accounts
+  for N2's "4100".
+- My first draft of Chapters 5–7 mis-transcribed four numbers (two sample
+  totals, the span-ratio range, QEMU load ranges) and one count ("12 of 18");
+  all caught by recomputing from `run_table.csv` before commit.
+
+Decisions taken (with reasons):
+- **No reclassification** of any attempt after seeing outcomes (N8 artefacts at
+  500 ms included): the registered rule says an N8 flag never excludes, and
+  changing it after data would be post-hoc.
+- **Measured RTT reported two ways** (registered 10-probe average; labelled
+  median of probes 2–10) rather than redefining the registered field, because
+  the field is descriptive and the protocol is frozen.
+- **Figures as hand-written SVG**: no plotting library and no rasterizer on the
+  host; installing packages was avoided. Geometry is checked by script; visual
+  inspection remains to be done (`STATUS.md` blocker 4).
+
+Still unknown after this session:
+- Origin of the 1.2–1.9 ms per-cycle excess over idle ping RTT (50–200 ms).
+- Why "byte space free" at 50 ms is lowest at L1.
+- What limits the sender at 0 ms (emulated CPU, host scheduling, stack cost).
+- Sampler cost at 20 ms.
