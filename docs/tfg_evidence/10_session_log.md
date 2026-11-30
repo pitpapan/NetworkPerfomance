@@ -1300,3 +1300,49 @@ Found (not sought), measurement phase:
   - At q = 88 the 32-B sender is mostly not blocked in lwIP while QEMU CPU rises to
     715-830 ms/s: a second limit (plausibly per-packet emulation cost) appears;
     UNVERIFIED, guest CPU not instrumented.
+
+### 2026-11-30 — Queue-count pilot: supplementary 4096-B Q=44/Q=88 comparison (both INVALID); goodput-denominator check
+Commits: `d94e968` (pre-registration, before either attempt), plus the commit carrying
+  this entry (raw evidence, derived results, analysis, docs). Branch
+  `experiment/queue-count-pilot`; not pushed.
+Done:
+  - At the user's request, pre-registered and ran exactly two supplementary attempts
+    (`experiment/exploratory/queue-count/supplementary_4096/protocol.md`): order fixed
+    as Q = 44 (`qpilot_sup_A1_1`, image A1) then Q = 88 (`qpilot_sup_A2_1`, image A2),
+    4096 B, everything else as the original A1/A2 cells. Validity = unchanged
+    `gate_attempt.py`. Registered host criteria: C1 no `~/.vscode-server` process in
+    pre/post snapshots, C2 same boot/commit/session back to back, C3 descriptive
+    `hostmon`.
+  - Environment: this session had been running inside the VS Code Remote-SSH server;
+    the user resumed it from a plain ssh session, and the leftover VS Code server
+    processes (incl. the persistent agent host) were terminated with the user's
+    authorization. C1 and C2 PASS. Netem `delay 100ms` throughout, unchanged.
+  - Results: both INVALID. `qpilot_sup_A1_1`: timing drift 3003/3031 (0.92 %), N8
+    collapse; goodput degraded host t~42-77 s with QEMU run-delay 300-690 ms/s while
+    the host was 56-88 % idle; guest clock lost ~22 s (ratio 0.733), so the dual-clock
+    stop ran the connection to 82.7 s. `qpilot_sup_A2_1`: one 5-tick sampling gap
+    (limit 4) at guest t~41.8 s; otherwise clean, 2.522 Mbps. Kept, not replaced.
+    Registered Q comparison NOT EVALUABLE. Both still byte-limited, queue max 24-25,
+    0 refusals (descriptive only).
+  - Goodput-denominator inspection (read-only, no code change): goodput is
+    receiver-side on the host clock = bytes in host [3,60) s x 8 / 57 s (all 11
+    attempts: 57 one-second rows, bps = bytes x 8 exactly); A02 changed only the stop
+    instant and connection length, not the denominator. Identified limitation, not a
+    defect: host and guest windows run on different clocks, and no gate checks the
+    guest/host clock rate (`qpilot_A4_2`, ratio 0.959, is VALID_NORMAL).
+  - `supplementary_4096/analysis.md`: code verification, (A) original dataset with
+    verdict INCONCLUSIVE preserved, (B) supplement, (C) assessment. The large- vs
+    small-write Q response difference (x0.997 in the one valid large-write pair vs
+    x1.88/x1.80) is suggestive, not established.
+  - Original `results.csv`/`processed/`/verdict untouched; `analysis.md` and `README.md`
+    gained a pointer only. `11`: N21, N22, N12 appended.
+Found (not sought):
+  - Stopping VS Code did not prevent platform stalls; the worst one of the pilot
+    happened with it absent and a mostly idle Ubuntu VM -> N22 mitigation
+    insufficient, N12 hypothesis (locus below the Ubuntu kernel) gets another
+    consistent observation.
+  - Absolute 4096-B goodput differs by a few percent between host sessions
+    (2.522 vs 2.450-2.470 Mbps, QEMU CPU ~260 vs 445-495 ms/s; invalid attempt,
+    indicative only).
+Not done (by instruction): no further attempts, no instrumentation or analysis
+  changes, no evidence-auditor pass.
