@@ -1,0 +1,3 @@
+== recorded fa_PCL0000_r3_a1 (PC-L0-000, L0, rep 3, 0ms) -> valid=yes validity_class=VALID_ANOMALOUS  [anomaly: N8 per-interval gate (collapse pattern, retained not excluded): per_interval_collapse: 1 of 12 5s-bins below 80% of the run median 33674729 bit/s after the 3s discard window (allowed 0); worst bin at t=48s = 22197043 bit/s = 65.9% of median; bin_start_seconds=[48]] ==
+-- appended to /home/vboxuser/NetworkPerfomance/bsp/qemu-vexpress-a9/experiment/results.csv
+-- marked COMPLETE: /home/vboxuser/NetworkPerfomance/bsp/qemu-vexpress-a9/experiment/results/fa_PCL0000_r3_a1.complete

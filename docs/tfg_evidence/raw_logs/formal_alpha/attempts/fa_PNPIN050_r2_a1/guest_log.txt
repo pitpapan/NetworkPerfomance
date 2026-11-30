@@ -1,0 +1,16 @@
+instr: accumulators reset, run_id=fa_PNPIN050_r2_a1
+msh />[I/iperf] Connect to iperf server successful!
+instr: sampler armed on fd=4 interval=20ms (2 ticks) tier=2
+[I/iperf] iperfc01: 1.2580 Mbps!
+[I/iperf] iperfc01: 1.2320 Mbps!
+[I/iperf] iperfc01: 1.2320 Mbps!
+[I/iperf] iperfc01: 1.2290 Mbps!
+[I/iperf] iperfc01: 1.2350 Mbps!
+[I/iperf] iperfc01: 1.2270 Mbps!
+[I/iperf] iperfc01: 1.2350 Mbps!
+[I/iperf] iperfc01: 1.2220 Mbps!
+[I/iperf] iperfc01: 1.2320 Mbps!
+[I/iperf] iperfc01: 1.2270 Mbps!
+[I/iperf] iperfc01: 1.2330 Mbps!
+[I/iperf] iperfc01: 1.2290 Mbps!
+msh />[W/iperf] Disconnected, iperf server shut down!

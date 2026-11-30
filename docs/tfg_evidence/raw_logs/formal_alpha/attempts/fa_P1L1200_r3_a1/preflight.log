@@ -1,0 +1,34 @@
+== alpha-1 preflight 2026-11-30T18:15:49.903Z image=L1 ==
+INFO  host=TFG virt=oracle nproc=2 loadavg=0.33 0.51 0.55
+INFO  git branch=thesis/alpha head=88079bc
+PASS  tool qemu-system-arm
+PASS  tool tmux
+PASS  tool iperf
+PASS  tool python3
+PASS  tool tc
+PASS  tool ping
+PASS  tool stdbuf
+PASS  tool ss
+PASS  host receiver is iperf 2.x (iperf version 2.1.9 (14 March 2023) pthreads)
+PASS  tap0 exists
+PASS  tap0 administratively UP
+PASS  tap0 has 192.168.10.1/24
+PASS  tap0 persistent, owned by uid 1000
+INFO  tap0 qdisc: qdisc netem 800a: root refcnt 2 limit 1000 delay 50ms 
+PASS  passwordless netem wrapper available
+PASS  image L1 present, sha256 matches /home/vboxuser/NetworkPerfomance/docs/tfg_evidence/raw_logs/formal_alpha/builds/L1/sha256.txt
+PASS  sd.bin present
+PASS  deps: netutils b77ba3f80f7ab48f7ec22685d495daa7bbffeb44, iperf.c formal (sha256 0f978aaa7bbb3e421b3aa9faca4ef72a441b4b6c0a2aa31fb933a56de33a044c), 3 instr hooks, no other changes
+PASS  rtconfig.h/.config equal HEAD (no build in progress)
+PASS  no QEMU running
+PASS  no build running
+PASS  no hostmon running
+PASS  no stale fx_qemu session
+PASS  no stale fx_srv session
+PASS  port 5001 free
+PASS  no iperf client running
+PASS  no established iperf/iperf3 connections
+INFO  iperf3 daemon (system service, idle, port 5201, not used): 78039 /usr/bin/iperf3 --server --interval 0
+INFO  vscode-server processes: 0
+INFO  top CPU:  5.2 formal_prefligh; 4.0 claude; 2.1 run_formal.sh; 0.3 kworker/1:0-events; 0.2 claude;
+== preflight: 0 failure(s) ==

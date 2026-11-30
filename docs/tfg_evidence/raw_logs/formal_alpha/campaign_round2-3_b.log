@@ -1,0 +1,77 @@
+[17:33:43] slot PC-L0-000-r2 (order 20, L0 0ms) attempt_number 1 -> fa_PCL0000_r2_a1
+   -> VALID_ANOMALOUS 34.378066 
+[17:35:04] slot P1-L0-100-r2 (order 21, L0 100ms) attempt_number 1 -> fa_P1L0100_r2_a1
+   -> VALID_NORMAL 0.634769 
+[17:36:26] slot P1-L0-200-r2 (order 22, L0 200ms) attempt_number 1 -> fa_P1L0200_r2_a1
+   -> VALID_NORMAL 0.323239 
+[17:37:48] slot P1-L0-050-r2 (order 23, L0 50ms) attempt_number 1 -> fa_P1L0050_r2_a1
+   -> VALID_NORMAL 1.240087 
+[17:39:09] slot P1-L0-500-r2 (order 24, L0 500ms) attempt_number 1 -> fa_P1L0500_r2_a1
+   -> VALID_NORMAL 0.131136 
+[17:40:31] slot P1-L2-500-r2 (order 25, L2 500ms) attempt_number 1 -> fa_P1L2500_r2_a1
+   -> VALID_ANOMALOUS 0.524288 
+[17:41:54] slot P1-L2-050-r2 (order 26, L2 50ms) attempt_number 1 -> fa_P1L2050_r2_a1
+   -> VALID_NORMAL 4.887771 
+[17:43:16] slot PC-L2-000-r2 (order 27, L2 0ms) attempt_number 1 -> fa_PCL2000_r2_a1
+   -> VALID_ANOMALOUS 31.423937 
+[17:44:43] slot P1-L2-200-r2 (order 28, L2 200ms) attempt_number 1 -> fa_P1L2200_r2_a1
+   -> VALID_NORMAL 1.292660 
+[17:46:05] slot P1-L2-100-r2 (order 29, L2 100ms) attempt_number 1 -> fa_P1L2100_r2_a1
+   -> VALID_NORMAL 2.536153 
+[17:47:27] slot P1-L1-500-r2 (order 30, L1 500ms) attempt_number 1 -> fa_P1L1500_r2_a1
+   -> VALID_NORMAL 0.262144 
+[17:49:45] slot P1-L1-100-r2 (order 31, L1 100ms) attempt_number 1 -> fa_P1L1100_r2_a1
+   -> VALID_NORMAL 1.269249 
+[17:51:08] slot PC-L1-000-r2 (order 32, L1 0ms) attempt_number 1 -> fa_PCL1000_r2_a1
+   -> VALID_ANOMALOUS 34.165156 
+[17:52:32] slot P1-L1-050-r2 (order 33, L1 50ms) attempt_number 1 -> fa_P1L1050_r2_a1
+   -> VALID_NORMAL 2.464089 
+[17:53:54] slot P1-L1-200-r2 (order 34, L1 200ms) attempt_number 1 -> fa_P1L1200_r2_a1
+   -> VALID_NORMAL 0.646162 
+[17:55:16] slot PN-PIN-500-r2 (order 35, PINNED 500ms) attempt_number 1 -> fa_PNPIN500_r2_a1
+   -> VALID_NORMAL 0.131136 
+[17:56:40] slot PN-PIN-050-r2 (order 36, PINNED 50ms) attempt_number 1 -> fa_PNPIN050_r2_a1
+   -> VALID_NORMAL 1.229727 
+[17:58:02] slot PN-STK-500-r2 (order 37, STOCK 500ms) attempt_number 1 -> fa_PNSTK500_r2_a1
+   -> VALID_NORMAL 0.131136 
+[17:59:25] slot PN-STK-050-r2 (order 38, STOCK 50ms) attempt_number 1 -> fa_PNSTK050_r2_a1
+   -> VALID_NORMAL 1.237128 
+[18:00:47] slot P1-L2-200-r3 (order 39, L2 200ms) attempt_number 1 -> fa_P1L2200_r3_a1
+   -> VALID_NORMAL 1.292660 
+[18:02:09] slot P1-L2-050-r3 (order 40, L2 50ms) attempt_number 1 -> fa_P1L2050_r3_a1
+   -> VALID_NORMAL 4.890645 
+[18:03:30] slot PC-L2-000-r3 (order 41, L2 0ms) attempt_number 1 -> fa_PCL2000_r3_a1
+   -> VALID_ANOMALOUS 29.625886 
+[18:04:52] slot P1-L2-100-r3 (order 42, L2 100ms) attempt_number 1 -> fa_P1L2100_r3_a1
+   -> VALID_NORMAL 2.547856 
+[18:06:14] slot P1-L2-500-r3 (order 43, L2 500ms) attempt_number 1 -> fa_P1L2500_r3_a1
+   -> VALID_NORMAL 0.524288 
+[18:07:37] slot P1-L0-200-r3 (order 44, L0 200ms) attempt_number 1 -> fa_P1L0200_r3_a1
+   -> VALID_NORMAL 0.323239 
+[18:08:59] slot P1-L0-500-r3 (order 45, L0 500ms) attempt_number 1 -> fa_P1L0500_r3_a1
+   -> VALID_NORMAL 0.131136 
+[18:10:23] slot P1-L0-100-r3 (order 46, L0 100ms) attempt_number 1 -> fa_P1L0100_r3_a1
+   -> VALID_NORMAL 0.634769 
+[18:11:45] slot PC-L0-000-r3 (order 47, L0 0ms) attempt_number 1 -> fa_PCL0000_r3_a1
+   -> VALID_ANOMALOUS 32.899482 
+[18:13:06] slot P1-L0-050-r3 (order 48, L0 50ms) attempt_number 1 -> fa_P1L0050_r3_a1
+   -> VALID_NORMAL 1.237330 
+[18:14:27] slot P1-L1-050-r3 (order 49, L1 50ms) attempt_number 1 -> fa_P1L1050_r3_a1
+   -> VALID_NORMAL 2.474846 
+[18:15:49] slot P1-L1-200-r3 (order 50, L1 200ms) attempt_number 1 -> fa_P1L1200_r3_a1
+   -> VALID_NORMAL 0.646367 
+[18:17:12] slot P1-L1-500-r3 (order 51, L1 500ms) attempt_number 1 -> fa_P1L1500_r3_a1
+   -> VALID_NORMAL 0.262144 
+[18:18:35] slot PC-L1-000-r3 (order 52, L1 0ms) attempt_number 1 -> fa_PCL1000_r3_a1
+   -> VALID_ANOMALOUS 31.180024 
+[18:20:00] slot P1-L1-100-r3 (order 53, L1 100ms) attempt_number 1 -> fa_P1L1100_r3_a1
+   -> VALID_NORMAL 1.274748 
+[18:21:22] slot PN-PIN-050-r3 (order 54, PINNED 50ms) attempt_number 1 -> fa_PNPIN050_r3_a1
+   -> VALID_NORMAL 1.239404 
+[18:22:44] slot PN-PIN-500-r3 (order 55, PINNED 500ms) attempt_number 1 -> fa_PNPIN500_r3_a1
+   -> VALID_NORMAL 0.131136 
+[18:24:07] slot PN-STK-050-r3 (order 56, STOCK 50ms) attempt_number 1 -> fa_PNSTK050_r3_a1
+   -> VALID_NORMAL 1.229283 
+[18:25:29] slot PN-STK-500-r3 (order 57, STOCK 500ms) attempt_number 1 -> fa_PNSTK500_r3_a1
+   -> VALID_NORMAL 0.131136 
+schedule segment complete

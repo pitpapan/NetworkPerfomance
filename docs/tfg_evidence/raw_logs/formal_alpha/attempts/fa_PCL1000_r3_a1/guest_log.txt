@@ -1,0 +1,16 @@
+instr: accumulators reset, run_id=fa_PCL1000_r3_a1
+msh />[I/iperf] Connect to iperf server successful!
+instr: sampler armed on fd=4 interval=20ms (2 ticks) tier=2
+[I/iperf] iperfc01: 26.6600 Mbps!
+[I/iperf] iperfc01: 36.3920 Mbps!
+[I/iperf] iperfc01: 33.7640 Mbps!
+[I/iperf] iperfc01: 30.0540 Mbps!
+[I/iperf] iperfc01: 31.0310 Mbps!
+[I/iperf] iperfc01: 26.4890 Mbps!
+[I/iperf] iperfc01: 29.8510 Mbps!
+[I/iperf] iperfc01: 29.9430 Mbps!
+[I/iperf] iperfc01: 34.2810 Mbps!
+[I/iperf] iperfc01: 32.7610 Mbps!
+[I/iperf] iperfc01: 24.2150 Mbps!
+[I/iperf] iperfc01: 32.5510 Mbps!
+msh />[W/iperf] Disconnected, iperf server shut down!
