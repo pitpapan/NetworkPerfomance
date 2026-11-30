@@ -1,0 +1,257 @@
+{
+ "protocol_version": "v1+A01+A02",
+ "thresholds": {
+  "g1_queue_pending_frac_min": 0.5,
+  "g1_space_frac_min": 0.95,
+  "g1_pend_bytes_frac_max": 0.05,
+  "tput_ratio_min": 1.2,
+  "g3_queue_pending_frac_max": 0.05,
+  "g3_tput_change_max": 0.2,
+  "s1_queue_pending_frac_max": 0.05,
+  "sat_qemu_exec_ms_median": 900.0,
+  "unknown_frac_max": 0.05,
+  "qfull_fresh_frac_min": 0.95,
+  "window_slack_frac_min": 0.95
+ },
+ "cells": {
+  "A1": {
+   "n_valid": 1,
+   "tput_window_mbps": [
+    2.4696724210526315
+   ],
+   "tput_mean": 2.4696724210526315,
+   "tput_range_frac": null
+  },
+  "A2": {
+   "n_valid": 2,
+   "tput_window_mbps": [
+    2.462364070175439,
+    2.4503315087719297
+   ],
+   "tput_mean": 2.4563477894736843,
+   "tput_range_frac": 0.004898557710383205
+  },
+  "A3": {
+   "n_valid": 2,
+   "tput_window_mbps": [
+    0.10573249122807017,
+    0.10487915789473684
+   ],
+   "tput_mean": 0.1053058245614035,
+   "tput_range_frac": 0.008103382095790484
+  },
+  "A4": {
+   "n_valid": 2,
+   "tput_window_mbps": [
+    0.19863354385964913,
+    0.18831719298245614
+   ],
+   "tput_mean": 0.19347536842105262,
+   "tput_range_frac": 0.05332126234664627
+  }
+ },
+ "evaluation": {
+  "criteria": {
+   "G1_A3_queue_limited_with_byte_space": {
+    "evaluable": true,
+    "detail": [
+     {
+      "pair": "1",
+      "refusals": 6001,
+      "qfrac": 0.6123595505617978,
+      "space": 1.0,
+      "bytes": 0.0,
+      "ok": true
+     },
+     {
+      "pair": "2",
+      "refusals": 6085,
+      "qfrac": 0.6640926640926641,
+      "space": 1.0,
+      "bytes": 0.0,
+      "ok": true
+     }
+    ],
+    "ok": true
+   },
+   "G2_A4_goodput_ratio_ge_threshold_both_pairs": {
+    "evaluable": true,
+    "detail": [
+     {
+      "pair": "1",
+      "ratio": 1.8786424263019286,
+      "faster": true,
+      "descriptive": {
+       "refusals_A3": 6001,
+       "refusals_A4": 3749,
+       "refusals_per_s_A3": 105.2991752939112,
+       "refusals_per_s_A4": 65.7950157950158,
+       "refusals_per_commit_A3": 0.2519840436699559,
+       "refusals_per_commit_A4": 0.0843002338550099,
+       "A4_fewer_refusals": true
+      }
+     },
+     {
+      "pair": "2",
+      "ratio": 1.7955635491606714,
+      "faster": true,
+      "descriptive": {
+       "refusals_A3": 6085,
+       "refusals_A4": 3518,
+       "refusals_per_s_A3": 106.7918567918568,
+       "refusals_per_s_A4": 61.73012809264783,
+       "refusals_per_commit_A3": 0.2574027072758037,
+       "refusals_per_commit_A4": 0.08039489019401723,
+       "A4_fewer_refusals": true
+      }
+     }
+    ],
+    "ok": true
+   },
+   "G3_4096B_control_no_queue_effect": {
+    "evaluable": false,
+    "detail": [
+     {
+      "pair": "1",
+      "ratio": 0.9970407610277003,
+      "qfrac_A1": 0.0,
+      "qfrac_A2": 0.0,
+      "ok": true
+     }
+    ],
+    "ok": false
+   },
+   "G4_no_measured_competing_cause": {
+    "evaluable": true,
+    "detail": [
+     {
+      "attempt": "A3_1",
+      "competing": [],
+      "ok": true
+     },
+     {
+      "attempt": "A3_2",
+      "competing": [],
+      "ok": true
+     },
+     {
+      "attempt": "A4_1",
+      "competing": [],
+      "ok": true
+     },
+     {
+      "attempt": "A4_2",
+      "competing": [],
+      "ok": true
+     }
+    ],
+    "ok": true
+   }
+  },
+  "stop": {
+   "S1_count_limit_not_active": {
+    "met": false,
+    "detail": []
+   },
+   "S2_no_repeatable_q_effect": {
+    "met": false,
+    "detail": []
+   },
+   "S3_platform_saturation_or_path_problem": {
+    "met": false,
+    "detail": []
+   },
+   "S4_ambiguous_or_inconsistent": {
+    "met": false,
+    "detail": []
+   }
+  },
+  "notes": [
+   "not every criterion is evaluable (missing valid attempts); no extra attempts are authorized by this protocol"
+  ],
+  "a4_queue_limit_descriptive": [
+   {
+    "pair": "1",
+    "frac_queue_pending": 0.2443820224719101,
+    "queue_pending_space_frac": 1.0,
+    "queuelen_at_limit_frac": 0.3068820224719101,
+    "win_queue_refusals": 3749,
+    "still_queue_limited": false
+   },
+   {
+    "pair": "2",
+    "frac_queue_pending": 0.3639563533966913,
+    "queue_pending_space_frac": 1.0,
+    "queuelen_at_limit_frac": 0.42625835973248855,
+    "win_queue_refusals": 3518,
+    "still_queue_limited": false
+   }
+  ],
+  "verdict": "INCONCLUSIVE"
+ },
+ "attempts": [
+  {
+   "run_id": "qpilot_smoke_A3",
+   "cell": "A3",
+   "kind": "smoke",
+   "status": "COMPLETED",
+   "validity_class": "INVALID"
+  },
+  {
+   "run_id": "qpilot_A1_1",
+   "cell": "A1",
+   "kind": "attempt",
+   "status": "COMPLETED",
+   "validity_class": "VALID_NORMAL"
+  },
+  {
+   "run_id": "qpilot_A2_1",
+   "cell": "A2",
+   "kind": "attempt",
+   "status": "COMPLETED",
+   "validity_class": "VALID_NORMAL"
+  },
+  {
+   "run_id": "qpilot_A3_1",
+   "cell": "A3",
+   "kind": "attempt",
+   "status": "COMPLETED",
+   "validity_class": "VALID_NORMAL"
+  },
+  {
+   "run_id": "qpilot_A4_1",
+   "cell": "A4",
+   "kind": "attempt",
+   "status": "COMPLETED",
+   "validity_class": "VALID_NORMAL"
+  },
+  {
+   "run_id": "qpilot_A4_2",
+   "cell": "A4",
+   "kind": "attempt",
+   "status": "COMPLETED",
+   "validity_class": "VALID_NORMAL"
+  },
+  {
+   "run_id": "qpilot_A3_2",
+   "cell": "A3",
+   "kind": "attempt",
+   "status": "COMPLETED",
+   "validity_class": "VALID_NORMAL"
+  },
+  {
+   "run_id": "qpilot_A2_2",
+   "cell": "A2",
+   "kind": "attempt",
+   "status": "COMPLETED",
+   "validity_class": "VALID_NORMAL"
+  },
+  {
+   "run_id": "qpilot_A1_2",
+   "cell": "A1",
+   "kind": "attempt",
+   "status": "COMPLETED",
+   "validity_class": "INVALID"
+  }
+ ]
+}

@@ -1,0 +1,29 @@
+diff --git a/iperf/iperf.c b/iperf/iperf.c
+index 01431b1..bf2faa3 100644
+--- a/iperf/iperf.c
++++ b/iperf/iperf.c
+@@ -21,6 +21,8 @@
+ #define DBG_LEVEL                      DBG_INFO
+ #include <rtdbg.h>
+ 
++#include "instr.h"  /* TFG instrumentation hooks; read-only, no data-path change */
++
+ #define IPERF_PORT          5001
+ #define IPERF_BUFSZ         (4 * 1024)
+ 
+@@ -239,6 +241,7 @@ static void iperf_client(void *thread_param)
+         }
+ 
+         LOG_I("Connect to iperf server successful!");
++        instr_attach_client_socket(sock);
+ 
+         {
+             int flag = 1;
+@@ -280,6 +283,7 @@ static void iperf_client(void *thread_param)
+             if (ret < 0) break;
+         }
+ 
++        instr_detach_client_socket(sock);
+         closesocket(sock);
+ 
+         rt_thread_delay(RT_TICK_PER_SECOND * 2);

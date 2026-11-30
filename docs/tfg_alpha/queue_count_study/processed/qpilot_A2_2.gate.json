@@ -1,0 +1,282 @@
+{
+ "run_id": "qpilot_A2_2",
+ "kind": "attempt",
+ "image": "A2",
+ "outcome": "COMPLETED",
+ "guest_span_s": 60.25,
+ "window": {
+  "discard_s": 3.0,
+  "duration_s": 60.0,
+  "first_sample_tick": 1021,
+  "instr_dump_sample_count": 3009,
+  "run_id": "qpilot_A2_2",
+  "tick_per_second": 100,
+  "trace_complete": true,
+  "trace_rows_read": 3009,
+  "whole_run_from_instr_dump": {
+   "counts": {
+    "ack_pending": 2872,
+    "app_limited": 121,
+    "unsent_pending": 16
+   },
+   "n": 3009
+  },
+  "whole_run_from_trace": {
+   "counts": {
+    "ack_pending": 2872,
+    "app_limited": 121,
+    "unsent_pending": 16
+   },
+   "fraction_pct": {
+    "ack_pending": 95.44699235626454,
+    "app_limited": 4.021269524759056,
+    "unsent_pending": 0.5317381189764041
+   },
+   "n": 3009
+  },
+  "windowed": {
+   "counts": {
+    "ack_pending": 2737,
+    "app_limited": 109,
+    "unsent_pending": 0
+   },
+   "fraction_pct": {
+    "ack_pending": 96.17006324666198,
+    "app_limited": 3.829936753338018,
+    "unsent_pending": 0.0
+   },
+   "n": 2846
+  }
+ },
+ "host_duration_s": 60.8,
+ "n8": {
+  "verdict": "VALID",
+  "reason": ""
+ },
+ "qdisc_delta": {
+  "bytes": 475138,
+  "pkt": 8799,
+  "dropped": 0,
+  "overlimits": 0
+ },
+ "validity_class": "VALID_NORMAL",
+ "invalid_reasons": [],
+ "anomalies": [],
+ "checks": [
+  {
+   "name": "image_sha256_matches_build_record",
+   "ok": true,
+   "detail": "meta=f68026a3708aef3923e8aa65310f27c2df007b81b28d49d01c3d3c7429e47298 build=f68026a3708aef3923e8aa65310f27c2df007b81b28d49d01c3d3c7429e47298"
+  },
+  {
+   "name": "boot_banner_matches_cell",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "diag_selftest_pass_and_host_reverified",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "instr_dump_present",
+   "ok": true,
+   "detail": "instr_dump.json missing/malformed"
+  },
+  {
+   "name": "run_id_match_instr_dump",
+   "ok": true,
+   "detail": "qpilot_A2_2"
+  },
+  {
+   "name": "instr_sample_count_nonzero",
+   "ok": true,
+   "detail": "3009"
+  },
+  {
+   "name": "bounds_snd_queuelen_max_le_limit",
+   "ok": true,
+   "detail": "31 > 88"
+  },
+  {
+   "name": "bounds_inflight_le_snd_wnd",
+   "ok": true,
+   "detail": "32768 > 65535"
+  },
+  {
+   "name": "stale_count_zero",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "name": "sampling_interval_is_protocol",
+   "ok": true,
+   "detail": "interval_ms=20 tier=2"
+  },
+  {
+   "name": "timing_drift_le_0.5pct",
+   "ok": true,
+   "detail": "sample_count=3009 expected=3013"
+  },
+  {
+   "name": "gap_max_le_2x_interval",
+   "ok": true,
+   "detail": "gap_max_ticks=4"
+  },
+  {
+   "name": "N19_guest_span_ge_59s",
+   "ok": true,
+   "detail": "span=60.25 s"
+  },
+  {
+   "name": "formal_mech_sum_eq_sample_count",
+   "ok": true,
+   "detail": "3009 != 3009"
+  },
+  {
+   "name": "instr_cfg_matches_cell",
+   "ok": true,
+   "detail": "{\"TCP_MSS\": 1460, \"TCP_SND_BUF\": 32768, \"TCP_SND_QUEUELEN\": 88, \"MEMP_NUM_TCP_SEG\": 96, \"TCP_WND\": 2048, \"TCP_OVERSIZE\": 1460, \"TCP_SNDLOWAT\": 16384, \"TCP_SNDQUEUELOWAT\": 44, \"LWIP_WND_SCALE\": 0}"
+  },
+  {
+   "name": "detach_stops_sampler",
+   "ok": true,
+   "detail": "after=3009 before=3009"
+  },
+  {
+   "name": "trace_windowing_ok",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "trace_complete",
+   "ok": true,
+   "detail": "rows=3009 sample_count=3009"
+  },
+  {
+   "name": "window_nonempty",
+   "ok": true,
+   "detail": "no samples in [3,60) s"
+  },
+  {
+   "name": "run_id_match_trace",
+   "ok": true,
+   "detail": "INSTR_TRACE_BEGIN run_id=qpilot_A2_2 written=3009 retained_from=0 stride=1"
+  },
+  {
+   "name": "qdiag_dump_present",
+   "ok": true,
+   "detail": "qdiag_dump.json missing/malformed"
+  },
+  {
+   "name": "qdiag_run_id_match",
+   "ok": true,
+   "detail": "qpilot_A2_2"
+  },
+  {
+   "name": "qdiag_image_match",
+   "ok": true,
+   "detail": "A2/4096/88"
+  },
+  {
+   "name": "tcp_nodelay_setsockopt_ok",
+   "ok": true,
+   "detail": "ret=0 noted=1"
+  },
+  {
+   "name": "tcp_nodelay_flag_on_every_sample",
+   "ok": true,
+   "detail": "3009 of 3009"
+  },
+  {
+   "name": "actual_write_size_is_cell",
+   "ok": true,
+   "detail": "count=4531 min=4096 max=4096"
+  },
+  {
+   "name": "qdiag_samples_eq_instr_samples",
+   "ok": true,
+   "detail": "3009 vs 3009"
+  },
+  {
+   "name": "qdiag_ring_aligned",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "name": "qdiag_classes_exhaustive",
+   "ok": true,
+   "detail": "3009 vs 3009"
+  },
+  {
+   "name": "qdiag_trace_joins_instr_trace",
+   "ok": true,
+   "detail": "rows 3009 vs 3009"
+  },
+  {
+   "name": "single_host_connection",
+   "ok": true,
+   "detail": "conns=['49153'] summaries=['49153']"
+  },
+  {
+   "name": "no_orphan_short_rows",
+   "ok": true,
+   "detail": "{}"
+  },
+  {
+   "name": "host_duration_ge_59s",
+   "ok": true,
+   "detail": "60.8 s"
+  },
+  {
+   "name": "duration_reached_flag",
+   "ok": true,
+   "detail": "1"
+  },
+  {
+   "name": "netem_delay_qdisc_pre",
+   "ok": true,
+   "detail": "qdisc netem 8001: root refcnt 2 limit 1000 delay 100ms"
+  },
+  {
+   "name": "netem_delay_qdisc_post",
+   "ok": true,
+   "detail": "qdisc netem 8001: root refcnt 2 limit 1000 delay 100ms"
+  },
+  {
+   "name": "qdisc_no_drops",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "name": "qdisc_no_overlimits",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "name": "netem_post_verified",
+   "ok": true,
+   "detail": "netem_post.log"
+  },
+  {
+   "name": "no_guest_error_lines",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "sampler_armed_once",
+   "ok": true,
+   "detail": "['instr: sampler armed on fd=4 interval=20ms (2 ticks) tier=2']"
+  },
+  {
+   "name": "nodelay_line_ret0",
+   "ok": true,
+   "detail": "['qpilot: setsockopt(IPPROTO_TCP,TCP_NODELAY,1) ret=0 write_bytes=4096']"
+  },
+  {
+   "name": "host_iperf_stderr_empty",
+   "ok": true,
+   "detail": ""
+  }
+ ]
+}

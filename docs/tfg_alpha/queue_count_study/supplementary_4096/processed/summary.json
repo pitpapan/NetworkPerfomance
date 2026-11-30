@@ -1,0 +1,80 @@
+{
+ "protocol_version": "v1+A01+A02",
+ "thresholds": {
+  "g1_queue_pending_frac_min": 0.5,
+  "g1_space_frac_min": 0.95,
+  "g1_pend_bytes_frac_max": 0.05,
+  "tput_ratio_min": 1.2,
+  "g3_queue_pending_frac_max": 0.05,
+  "g3_tput_change_max": 0.2,
+  "s1_queue_pending_frac_max": 0.05,
+  "sat_qemu_exec_ms_median": 900.0,
+  "unknown_frac_max": 0.05,
+  "qfull_fresh_frac_min": 0.95,
+  "window_slack_frac_min": 0.95
+ },
+ "cells": {},
+ "evaluation": {
+  "criteria": {
+   "G1_A3_queue_limited_with_byte_space": {
+    "evaluable": false,
+    "detail": [],
+    "ok": false
+   },
+   "G2_A4_goodput_ratio_ge_threshold_both_pairs": {
+    "evaluable": false,
+    "detail": [],
+    "ok": false
+   },
+   "G3_4096B_control_no_queue_effect": {
+    "evaluable": false,
+    "detail": [],
+    "ok": false
+   },
+   "G4_no_measured_competing_cause": {
+    "evaluable": false,
+    "detail": [],
+    "ok": false
+   }
+  },
+  "stop": {
+   "S1_count_limit_not_active": {
+    "met": false,
+    "detail": []
+   },
+   "S2_no_repeatable_q_effect": {
+    "met": false,
+    "detail": []
+   },
+   "S3_platform_saturation_or_path_problem": {
+    "met": false,
+    "detail": []
+   },
+   "S4_ambiguous_or_inconsistent": {
+    "met": false,
+    "detail": []
+   }
+  },
+  "notes": [
+   "no valid real attempt exists; the decision rule was not evaluated"
+  ],
+  "a4_queue_limit_descriptive": [],
+  "verdict": "NOT_EVALUATED"
+ },
+ "attempts": [
+  {
+   "run_id": "qpilot_sup_A1_1",
+   "cell": "A1",
+   "kind": "attempt",
+   "status": "COMPLETED",
+   "validity_class": "INVALID"
+  },
+  {
+   "run_id": "qpilot_sup_A2_1",
+   "cell": "A2",
+   "kind": "attempt",
+   "status": "COMPLETED",
+   "validity_class": "INVALID"
+  }
+ ]
+}

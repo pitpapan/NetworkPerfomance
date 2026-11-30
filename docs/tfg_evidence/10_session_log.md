@@ -1131,3 +1131,266 @@ Still unknown after this session:
     wording -- flagged, not yet acted on.
   - Everything else already open in `11`/`12`/`13`, unaffected by this
     session.
+
+---
+
+### 2026-11-26 — Exploratory queue-count pilot: implemented, built, pre-registered; measurement BLOCKED (B5)
+Commits: `b95fe26` (gated diagnostics), `63d5d17` (pre-registration, harness,
+  build/boot evidence), plus the docs commit carrying this entry and `11`.
+  Branch `experiment/queue-count-pilot`, created from `23e7c1f` (= `clean-benchmark`)
+  with a clean tree; not pushed.
+Done:
+  - Executed `bsp/qemu-vexpress-a9/CLAUDE_QUEUE_LIMIT_PILOT_PLAN.md` (user-provided)
+    up to the measurement step. Scope kept: exploratory only, separate directory
+    `bsp/qemu-vexpress-a9/experiment/exploratory/queue-count/`, raw evidence under
+    `raw_logs/queue_count_pilot/`; `manifest.yaml`, `run_matrix.csv`, Phase 0 data,
+    `set_config.sh` presets and formal conclusions untouched.
+  - Source audit of the write path (`tcp_write_checks`, `tcp_write` phases 1-3,
+    `tcp_pbuf_prealloc`, `lwip_netconn_do_writemore`, `sent_tcp`/`poll_tcp`,
+    `lwip_send`, NODELAY path, sanity rules, allocator), recorded with file:line in
+    the pilot's `protocol.md` §3.
+  - Implemented gated (`TFG_QPILOT_DIAG`) diagnostics: 13 same-line hooks in
+    `tcp_out.c`, 4 in `api_msg.c`, hook header in the lwIP port, gated sampler/
+    attach/reset hooks in `instr.c`, implementation in `applications/qpilot/`
+    (SCons `depend` group). Counts byte-space waits at the `do_writemore` level,
+    current-queue and projected-queue refusals, 5 pbuf-allocation sites and
+    segment-creation failures; per-sample class ring joined to the formal trace;
+    `qdiag_dump`/`qdiag_trace`/`qdiag_cfg`/`qdiag_selftest`.
+  - Proved the formal firmware is unaffected with the gate off: `rtthread.bin`
+    byte-identical to the 23e7c1f image (sha256 `f9529d8e…`), 190/190 stripped
+    objects identical (`raw_logs/queue_count_pilot/gate_off_identity.txt`).
+  - Built and verified 4 images (A1-A4): zero warnings, preprocessor-confirmed
+    values, all sanity rules, `iperf` linked once, hooks linked. Booted each
+    (user-mode networking, no traffic): banners match the cell, `qdiag_selftest`
+    56/56 PASS on every image, dumps re-verified host-side.
+  - Host pipeline: preflight, run harness, console parser, gate (formal criteria
+    re-implemented around the unmodified `interval_gate.py` and
+    `compute_discard_windowed_mechfrac.py`), analysis with the registered decision
+    rule, and a synthetic end-to-end test (GO/STOP/INCONCLUSIVE/INVALID/
+    NOT_EVALUATED cases all as designed). `results.csv`: 9 rows, all `NOT_RUN`;
+    `analysis.md`: `NOT_EVALUATED`.
+Found (not sought):
+  - lwIP's own default `TCP_SND_QUEUELEN` for 32768/1460 is 90 (`opt.h:1212`; the
+    port's fallback is 89, `lwipopts.h:389`); the formal pin of 44 is the minimum the
+    sanity rule allows. Not a defect; context for `08`'s pinning argument.
+  - The formal `mech_*` rule (`snd_buf > 0` -> `app_limited`) would label
+    queue-limited samples with free bytes as application-limited -> new `11` N20
+    (source-derived, non-blocking at the frozen 4096-B workload).
+  - The iperf client already sets TCP_NODELAY in the formal firmware (return value
+    unchecked); the pilot's NODELAY=1 is therefore not a deviation from formal runs.
+  - Adding even an empty object to the link permutes 5 linker-generated newlib
+    interworking veneers (identical objects, different `rtthread.bin`); hence the
+    `depend`-gated SCons group instead of an always-compiled empty file.
+  - Two harness bugs caught before any real run: Python text mode splits the
+    console's `\r\r\n` into two lines (fixed with `newline=""`), and
+    `pgrep -f "iperf -s -p 5001"` matches the invoking shell and wrappers before the
+    server (fixed with `pgrep -x iperf` + cmdline check).
+Failed / blocked:
+  - All 9 scheduled pilot runs (1 smoke + 8): NOT RUN. `tap0` is absent (B5, again
+    after a reboot); creating it needs interactive sudo, which this session must not
+    perform or automate. Preflight reports exactly that one failure and prints the
+    three commands. No measurement was approximated or substituted (the QEMU
+    user-mode boots carried no pilot traffic and produced no throughput number).
+Decisions taken:
+  - Write size compile-time (one image per cell) so each boot banner proves the
+    cell, accepting build-layout confounding (cross-write-size comparison is
+    descriptive only anyway). Q and write size cannot be varied within one boot.
+  - Same-line hooks in lwIP because `LWIP_ASSERT` embeds `__LINE__`; otherwise a
+    gate-off build would not be object-identical and the formal instrument could not
+    be shown untouched.
+  - `collect_run_meta.sh` not used for pilot rows: it hard-codes the formal
+    `results.csv` and `run_matrix.csv` lookups. Its criteria are re-implemented in
+    `gate_attempt.py`, calling the formal helper scripts unmodified.
+  - Pilot-only N19 rule: guest span >= 59.0 s (admits the formal pilot's natural
+    shortfalls up to 0.72 s); explicitly not the formal N19 decision.
+  - "Fewer queue refusals" (G2) taken literally as a lower windowed refusal count;
+    the source-based caveat that q=88 may still bind for 32-B writes (so G2 could
+    fail despite a real throughput effect, giving INCONCLUSIVE) was registered
+    before data rather than used to soften the criterion.
+  - Restored `iperf.c` to the pre-pilot file (sha256 `0f978aaa…`) after every
+    pilot build so the formal tree's N5 state is unchanged; a tracked
+    upstream->3-hook reconstruction patch now exists (N5 mitigation).
+Still unknown after this session:
+  - Every runtime question of the pilot (P1-P4 in its `protocol.md`), and whether
+    the harness works end to end on the real `tap0` path (the smoke run exists for
+    that). Diagnostic overhead was not measured as a separate arm.
+  - Everything already open in `11` (N19 still blocks the formal launch).
+
+---
+
+### 2026-11-27 — Queue-count pilot: protocol amendment 01 before any measurement
+Commits: the amendment commit (carries this entry); further commits only if the
+  measurements become possible this session (recorded below if so).
+Done:
+  - At the user's explicit request, made one versioned amendment to the exploratory
+    pilot protocol before collecting any measurement:
+    `bsp/qemu-vexpress-a9/experiment/exploratory/queue-count/protocol_amendment_01.md`
+    (version v1 + A01). v1 is preserved: `protocol.md` gained only a 5-line pointer
+    notice at the top (0 lines removed; v1 sha256 `86450b99…`, commit `63d5d17`).
+  - Change: G2 no longer requires "A4 fewer windowed queue refusals than A3"; it now
+    requires only windowed goodput A4/A3 ≥ 1.20 in both pairs. Refusal counts,
+    per-second rates, per-accepted-write values and the "A4 fewer refusals" flag stay in
+    the output as descriptive evidence; A4's own queue-limit evidence is reported so a
+    GO with continuing limitation is described as "cap raised, not removed".
+  - `scripts/analyse.py` updated (G2 key renamed, `protocol_version` in
+    `processed/summary.json`); `scripts/test_pipeline.py` gained regression cases
+    (higher and unchanged A4 refusals with every other GO condition met: both GO) and an
+    INCONCLUSIVE case unrelated to refusals (failed large-write control). All 35 pipeline
+    checks, the parser and gate self-tests pass.
+  - Verified before amending that no measurement existed: no
+    `raw_logs/queue_count_pilot/attempts/`, `results.csv` 9/9 `NOT_RUN`, preflight still
+    failing only on `tap0`.
+Found (not sought):
+  - The plan wrote ">20 %" for the goodput screen; v1 registered "≥ 1.20". They differ
+    only at exact equality; the registered form is kept unchanged, as instructed.
+Failed / blocked:
+  - Measurements still blocked by B5 (`tap0` absent) at the time of the amendment commit.
+Decisions taken:
+  - Amendment as a separate file plus a pointer, not an edit of v1's §10/§11, so the
+    v1 text the predictions were registered under stays readable as it was.
+  - Supersession of the v1 G2 clause and of the 2026-11-26 entry's "taken literally"
+    decision recorded in `05` row 13 (pointer, no restated thresholds).
+  - Matrix, images, schedule, repetitions, thresholds, validity checks and smoke rules
+    unchanged.
+Still unknown after this session:
+  - All runtime questions of the pilot, pending `tap0`.
+Update, same session, after the amendment commit (`68a9a4c`):
+  - The user created `tap0`; `preflight.sh` passed with 0 failures.
+  - Smoke run `qpilot_smoke_A3` executed: complete, parsed, **INVALID** by the pilot's
+    N19 rule only (guest span 58.75 s < 59.0 s; 42/43 gate checks pass). No stall:
+    the guest tick clock ran at 0.973 of host time under the 32-B workload (archived
+    4096-B runs: 0.997-1.000), with QEMU at ~600 ms CPU/s. Raw:
+    `raw_logs/queue_count_pilot/attempts/qpilot_smoke_A3/`.
+  - Tooling fix (logged): `run_attempt.sh` was committed without its execute bit; the
+    first call failed with "Permission denied" before creating anything; mode fixed.
+  - Decision taken: paused before the 8 real attempts. The registered host-time stop
+    rule cannot satisfy the registered guest-tick N19 floor at this clock ratio, and
+    any change is a protocol change (the smoke rules allow tooling fixes only). Running
+    unchanged would likely burn the non-replaceable small-write slots as INVALID.
+    Escalated to the user for an explicit decision.
+  - User decision (offered: dual-clock stop, fixed host 63 s, run as registered, stop
+    the pilot): **amendment 02, dual-clock stop.** `protocol_amendment_02.md`: stop only
+    when the host CSV reached 60 s AND the guest printed its 12th 5-second client
+    report; 150 s timeout -> `duration_reached=0` -> INVALID. N19 floor, windows,
+    thresholds, matrix, order, repetitions unchanged; no second smoke run. Implemented
+    (`qp_lib.sh` `stop_conditions`, `run_attempt.sh`), tested (`test_stop_rule.sh`, 7
+    checks incl. the real smoke files: A02 would not have stopped the smoke run at 60.4 s,
+    11 guest reports), `analyse.py` version `v1+A01+A02` plus a descriptive guest/host
+    clock ratio. `05` row 14 records the superseded v1 stop rule. Committed before any
+    real attempt.
+  - Executed the 8 real attempts in the fixed order under v1 + A01 + A02 (harness
+    commit `761d711`, clean tree): 7 VALID_NORMAL; `qpilot_A1_2` INVALID (timing drift
+    3008/3025 samples, 0.56 % > 0.5 %; N8 collapse at t~38-43 s) during a host-contention
+    burst (QEMU run-delay 790 ms/s, 16 runnable processes) -- kept, not replaced. Guest
+    spans 60.25-60.66 s under the dual-clock stop.
+  - Results (`experiment/exploratory/queue-count/analysis.md`, `results.csv`): A3
+    (32 B, q 44) goodput 0.1057/0.1049 Mbps, queue at 44 in 75-77 % of samples, 1 pbuf
+    and one 32-B segment per write, 96 % of snd_buf free, blocked on current-queue-full
+    in 61-66 % of samples (never on bytes); A4 (q 88) 0.1986/0.1883 Mbps = x1.879 / x1.796,
+    refusals -38 %/-42 %, queue at limit 31-43 %, application not blocked in lwIP in
+    64-76 % of samples, QEMU CPU 715-830 ms/s; A1/A2 (4096 B) byte-limited, ~2.46 Mbps =
+    TCP_SND_BUF/RTT, pair 1 A2/A1 x0.997, pair 2 not evaluable.
+  - Mechanical verdict **INCONCLUSIVE**: G1, G2, G4 hold, no STOP condition; G3 not
+    evaluable (no valid A1 pair 2). No replacement attempt run (not authorized).
+Found (not sought), measurement phase:
+  - VS Code remote server (16 processes) resident on the host during all runs; not
+    covered by any preflight -> `11` N22.
+  - The formal `mech_*` rule labelled the queue-blocked A3/A4 sender 100 %
+    `app_limited` -> `11` N20 now observed.
+  - At q = 88 the 32-B sender is mostly not blocked in lwIP while QEMU CPU rises to
+    715-830 ms/s: a second limit (plausibly per-packet emulation cost) appears;
+    UNVERIFIED, guest CPU not instrumented.
+
+### 2026-11-30 — Queue-count pilot: supplementary 4096-B Q=44/Q=88 comparison (both INVALID); goodput-denominator check
+Commits: `d94e968` (pre-registration, before either attempt), plus the commit carrying
+  this entry (raw evidence, derived results, analysis, docs). Branch
+  `experiment/queue-count-pilot`; not pushed.
+Done:
+  - At the user's request, pre-registered and ran exactly two supplementary attempts
+    (`experiment/exploratory/queue-count/supplementary_4096/protocol.md`): order fixed
+    as Q = 44 (`qpilot_sup_A1_1`, image A1) then Q = 88 (`qpilot_sup_A2_1`, image A2),
+    4096 B, everything else as the original A1/A2 cells. Validity = unchanged
+    `gate_attempt.py`. Registered host criteria: C1 no `~/.vscode-server` process in
+    pre/post snapshots, C2 same boot/commit/session back to back, C3 descriptive
+    `hostmon`.
+  - Environment: this session had been running inside the VS Code Remote-SSH server;
+    the user resumed it from a plain ssh session, and the leftover VS Code server
+    processes (incl. the persistent agent host) were terminated with the user's
+    authorization. C1 and C2 PASS. Netem `delay 100ms` throughout, unchanged.
+  - Results: both INVALID. `qpilot_sup_A1_1`: timing drift 3003/3031 (0.92 %), N8
+    collapse; goodput degraded host t~42-77 s with QEMU run-delay 300-690 ms/s while
+    the host was 56-88 % idle; guest clock lost ~22 s (ratio 0.733), so the dual-clock
+    stop ran the connection to 82.7 s. `qpilot_sup_A2_1`: one 5-tick sampling gap
+    (limit 4) at guest t~41.8 s; otherwise clean, 2.522 Mbps. Kept, not replaced.
+    Registered Q comparison NOT EVALUABLE. Both still byte-limited, queue max 24-25,
+    0 refusals (descriptive only).
+  - Goodput-denominator inspection (read-only, no code change): goodput is
+    receiver-side on the host clock = bytes in host [3,60) s x 8 / 57 s (all 11
+    attempts: 57 one-second rows, bps = bytes x 8 exactly); A02 changed only the stop
+    instant and connection length, not the denominator. Identified limitation, not a
+    defect: host and guest windows run on different clocks, and no gate checks the
+    guest/host clock rate (`qpilot_A4_2`, ratio 0.959, is VALID_NORMAL).
+  - `supplementary_4096/analysis.md`: code verification, (A) original dataset with
+    verdict INCONCLUSIVE preserved, (B) supplement, (C) assessment. The large- vs
+    small-write Q response difference (x0.997 in the one valid large-write pair vs
+    x1.88/x1.80) is suggestive, not established.
+  - Original `results.csv`/`processed/`/verdict untouched; `analysis.md` and `README.md`
+    gained a pointer only. `11`: N21, N22, N12 appended.
+Found (not sought):
+  - Stopping VS Code did not prevent platform stalls; the worst one of the pilot
+    happened with it absent and a mostly idle Ubuntu VM -> N22 mitigation
+    insufficient, N12 hypothesis (locus below the Ubuntu kernel) gets another
+    consistent observation.
+  - Absolute 4096-B goodput differs by a few percent between host sessions
+    (2.522 vs 2.450-2.470 Mbps, QEMU CPU ~260 vs 445-495 ms/s; invalid attempt,
+    indicative only).
+Not done (by instruction): no further attempts, no instrumentation or analysis
+  changes, no evidence-auditor pass.
+
+### 2026-11-30 (continued, same session) — Queue-count study: final evidence audit; wording corrections K1-K12; study concluded
+Commits: one documentation commit carrying this entry (no data, code, firmware, threshold
+  or validity change).
+Done:
+  - At the user's request, audited the queue-count study's documentation against the
+    source, raw logs, traces and analysis scripts. Record:
+    `bsp/qemu-vexpress-a9/experiment/exploratory/queue-count/final_audit.md`.
+    No attempt run, nothing reclassified, original verdict INCONCLUSIVE and both
+    supplementary INVALID results kept, protocol/amendments/thresholds/raw files
+    untouched.
+  - Terminology (K1, K2):
+    - `snd_buf` is available byte capacity (`tcp.h:271`). The 4096-B condition
+      `snd_buf == 0` (96.2-97.5 % of window samples, recounted from `instr.trace`)
+      means the capacity was exhausted: the buffer was fully occupied by
+      sent-but-unacked data. The coordinator's earlier chat summary called this
+      "empty"; that word was never in a repository file (`05` row 15).
+    - `snd_queuelen` counts pbufs, not segments (`tcp.h:273`). At 4096 B, 24 pbufs
+      correspond to ~22.4 MSS segments.
+  - Cross-clock (K9, new `11` N23): tabulated guest span, host connection duration,
+    their ratio (`analyse.py:429-430`), both windows and the stop-poll bounds for all
+    10 real attempts. Alignment of the host goodput window with the guest-state window
+    is NOT ESTABLISHED for any attempt: only upper bounds on the end offset (0.75-2.98 s
+    for the valid attempts, 22.8 s for `qpilot_sup_A1_1`), no lower bound, and an
+    unverified start offset. The earlier 60/r estimates are withdrawn (`05` row 17).
+    G1/G2 and all queue/refusal metrics are single-clock and unaffected; goodput
+    correctness is unaffected.
+  - Causal wording (K3-K8, K10): precise N20 counterexample statement; per-RTT
+    arithmetic relabelled as throughput-based inference; QEMU CPU not evidence of a
+    bottleneck (`05` row 16); stall location and cause unidentified; the x1.88/x1.80
+    ratios are observed effects whose magnitude is not attributed to queue relief
+    alone; VS Code hypothesis explicitly weakened; "host state shifts goodput"
+    withdrawn because it rested on an INVALID attempt (`05` row 19; supersedes the
+    "Found" bullet of this session's earlier entry).
+  - Source-reading error (K11): `08`'s "ERR_MEM on snd_buf / snd_queuelen exhaustion"
+    is wrong for `snd_buf`. The zero-length `tcp_write()` path never returns ERR_MEM;
+    pilot counters show 0 byte ERR_MEM in all 6 4096-B attempts. Inline correction
+    note in `08` (no design decision affected) and `05` row 18.
+  - Transcription error (K12): `analysis.md` listed `qpilot_A2_1`'s guest span as
+    60.25 s; the recorded value is 60.34 s.
+  - Corrections are inline in both `analysis.md` files (struck text kept, tagged
+    `[Audit Kn]`). `11`: N20 and N12 qualified, N23 added, N21 moved to Resolved
+    (study concluded). `05`: rows 15-19.
+Assessment recorded (`final_audit.md` §5): the queue-limited 32-B case is usable as a
+  qualified, exploratory known-mechanism example. It validates that joint sender-state
+  evidence identifies a pbuf-queue limit with byte capacity free, and it is a negative
+  example for the formal `mech_*` rule (N20). Thesis use needs a separate recorded
+  decision.
