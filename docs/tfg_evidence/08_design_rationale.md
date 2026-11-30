@@ -133,8 +133,16 @@ notification:
                                      err == ERR_OK branch regardless.
 
 The blocking write path's real flow control is tcp_write() returning
-ERR_MEM on snd_buf / snd_queuelen exhaustion, after which the writer
-waits for sent_tcp or poll_tcp to resume it. TCP_SNDLOWAT never
+ERR_MEM on ~~snd_buf /~~ snd_queuelen exhaustion, after which the writer
+waits for sent_tcp or poll_tcp to resume it.
+[Correction 2026-11-30, `05` row 18: byte-space exhaustion never returns
+ERR_MEM on this path. lwip_netconn_do_writemore clips the write to
+tcp_sndbuf() (api_msg.c:1542-1553) and, with no space, calls
+tcp_write(len 0), which returns ERR_OK (tcp_out.c:316-317). The write
+stays pending and is resumed the same way. Observed in the queue-count
+pilot: 0 byte ERR_MEM in all six 4096-B attempts, and every ERR_MEM in
+the 32-B attempts was a snd_queuelen (pbuf-count) refusal. No design
+decision here depends on this sentence.] TCP_SNDLOWAT never
 gates, delays or shortens a blocking write.
 
 netutils-iperf uses plain blocking send() and never calls select(),

@@ -11,6 +11,10 @@ and `processed/`, written by the unchanged `analyse.py --schedule supplementary_
 The `evaluation` block in `processed/summary.json` reads `NOT_EVALUATED` because there
 is no valid attempt. As registered, it is not applicable either way.
 
+> **Audit-corrected 2026-11-30 (`../final_audit.md`).** Wording only. Superseded text is
+> struck through and followed by a tagged correction **[Audit K*n*]**. Both attempts
+> remain INVALID, and the original verdict remains INCONCLUSIVE.
+
 ---
 
 ## 1. Goodput time denominator: code verification
@@ -72,13 +76,21 @@ change.**
 calculation, so nothing was modified.
 - **(a) Two clocks, two windows.** Host goodput and guest state are windowed on
   different clocks with slightly different origins. When the guest clock runs slow
-  (ratio r < 1), guest [3, 60) covers roughly host [3, 60/r].
-  - Valid original attempts, r = 0.959–0.996: the guest window ends up to about 2.5 s
-    after the host window (`qpilot_A4_2`).
-  - `qpilot_sup_A1_1`, r = 0.733: it ends about 22 s after.
-  - So a joint statement ("goodput X while the sender was in state Y") is
+  (ratio r < 1), ~~guest [3, 60) covers roughly host [3, 60/r].~~
+  - ~~Valid original attempts, r = 0.959–0.996: the guest window ends up to about 2.5 s
+    after the host window (`qpilot_A4_2`).~~
+  - ~~`qpilot_sup_A1_1`, r = 0.733: it ends about 22 s after.~~
+  - ~~So a joint statement ("goodput X while the sender was in state Y") is
     time-aligned only to within that margin. That is immaterial for steady runs (host
-    CV ≤ 2–3 %). It is material for disturbed runs, which here are INVALID anyway.
+    CV ≤ 2–3 %). It is material for disturbed runs, which here are INVALID anyway.~~
+  - **[Audit K9]** The 60/r mapping assumes a uniform guest clock rate, which is not
+    established; tick loss is bursty. From the stop-poll record, the guest window
+    ended **no later than** 0.75–2.98 s after the host window in the valid attempts,
+    4.00 s in `qpilot_A1_2` and 22.80 s in `qpilot_sup_A1_1`. No lower bound and no
+    start offset can be derived (`../final_audit.md` §2). The two windows are **not
+    established** to cover the same real interval. Joint host/guest statements are
+    descriptive juxtapositions; whether a ≤ 3-s end offset matters for steady runs is
+    unverified, and no correction factor is applied.
 - **(b) No gate on guest/host clock rate.** `timing_drift_le_0.5pct`
   (`gate_attempt.py:172-176`) compares the sample count with the guest's *own* tick
   span. A guest clock that is uniformly slow against the host is not flagged:
@@ -143,9 +155,9 @@ verified before and after each attempt. Each attempt is reported individually.
 | Host connection / guest span (s) | 82.7 / 60.60 | 60.8 / 60.32 |
 | Guest/host clock ratio | **0.733** | 0.992 |
 | `PEND_BYTES` / `snd_buf == 0` | 0.826 / 0.910 | 0.919 / 0.977 |
-| Queue max / median (limit) | 24 / 24 (44) | 25 / 24 (88) |
+| `snd_queuelen` max / median, pbufs (limit) **[Audit K2]** | 24 / 24 (44) | 25 / 24 (88) |
 | Queue refusals, alloc failures | 0, 0 | 0, 0 |
-| pbufs per write; bytes per queue entry | 2.03; 1365 | 1.75; 1365 |
+| pbufs per write; bytes per pbuf in `snd_queuelen` **[Audit K2]** | 2.03; 1365 | 1.75; 1365 |
 | Qdisc drops, `nrtx_max` | 0, 0 | 0, 0 |
 | QEMU CPU median / max (ms/s) | 384.6 / 541.5 | 259.9 / 653.1 |
 | QEMU run-delay p95 / max (ms/s) | **510.7 / 688.7** | 69.3 / 250.5 |
@@ -166,7 +178,9 @@ verified before and after each attempt. Each attempt is reported individually.
 - **Cause: UNVERIFIED.** QEMU was runnable but not running while the Linux VM looked
   mostly idle and reported no steal. That is consistent with CPU time being withheld
   below the Linux VM (VirtualBox / physical host), which this setup cannot observe.
-  It is the same open hypothesis as `11` N12.
+  It is the same open hypothesis as `11` N12. **[Audit K6]** "Consistent with" is the
+  strongest reading. The signature does not exclude scheduling causes inside the Ubuntu
+  VM that were not checked, so the stall's location and cause remain unidentified.
 
 **Host-condition comparability (registered criteria).**
 - **C1 PASS.** `vscode_server_process_count=0` in all four snapshots. The VS Code
@@ -181,7 +195,9 @@ verified before and after each attempt. Each attempt is reported individually.
 - **C3 (descriptive).** Attempt 2 had *lower* QEMU CPU (260 ms/s) and run-delay than
   any of the three valid original 4096-B attempts (445–495 ms/s; run-delay p95
   104–173 ms/s), and higher goodput (2.522 vs 2.450–2.470 Mbps). Attempt 1 had the
-  highest run-delay p95 recorded in the pilot.
+  highest run-delay p95 recorded in the pilot. **[Audit K10]** Both attempts are
+  INVALID, so these values describe the attempts. They are not evidence about host
+  state or goodput.
 
 **Comparison of Q: NOT EVALUABLE.** Registered condition V (both attempts valid)
 fails. So R_sup and the G3-style screen are not reported as results. Arithmetically,
@@ -190,7 +206,16 @@ attempt 1's window, not Q.
 
 **Descriptive only (both INVALID, not counted):** both attempts, at both Q, show the
 same sender state as the valid original 4096-B attempts: byte-limited, queue
-high-water 24–25, zero queue refusals.
+high-water 24–25, zero queue refusals. **[Audit K10]**
+- **Eligibility.** The attempts are ineligible for the registered comparison and for
+  any effect or causal estimate.
+- **Descriptive value**, limited to:
+  - documenting the disturbance;
+  - showing that the qualitative guest-side state matched the valid attempts
+    (`snd_buf == 0` most of the time, `snd_queuelen` ≤ 25 pbufs, 0 refusals). That is
+    consistency, not replication.
+- **`qpilot_sup_A2_1`** failed only the sampling-gap check, but that does not make it
+  partly valid.
 
 ---
 
@@ -208,16 +233,25 @@ large application writes than for small ones?
 
 - **Small writes (32 B).** Q 44 → 88 raised goodput ×1.879 and ×1.796. That is two
   counterbalanced pairs, all four attempts valid, one session.
-  - The guest's own PCB state shows the queue-count limit binding at Q = 44: queue at
+  - The guest's own PCB state shows the queue-count limit binding at Q = 44 (direct,
+    instrumented evidence): ~~queue~~ `snd_queuelen` (pbufs) **[Audit K2]** at
     44 in 75–77 % of samples, `snd_buf` 96 % free, blocked on current-queue-full
     refusals in 61–66 % of samples.
   - At Q = 88 that state is relaxed but still present (queue at limit 31–43 %).
+  - **[Audit K7]** The ×1.879 / ×1.796 ratios are the observed effect of the Q change,
+    which is confounded with the image build. Their magnitude is not attributed to
+    queue relief alone: in A4 no write was pending in lwIP in 64–76 % of samples, and
+    the shares are not decomposed.
 - **Large writes (4096 B).** One valid within-session pair, `qpilot_A2_1`/`qpilot_A1_1`
   = ×0.997. `qpilot_A2_2` is valid but unpaired.
   - All three valid large-write attempts were byte-limited at both Q: `snd_buf == 0`
     in 96–98 % of samples, queue high-water 24–25 (below 44, far below 88), zero queue
-    refusals.
-  - Goodput was about `TCP_SND_BUF`/RTT (32768 B per 106–107 ms).
+    refusals. **[Audit K1/K2]** `snd_buf == 0` means the available byte capacity was
+    exhausted, the 32768-B buffer fully occupied by sent-but-unacknowledged data. The
+    high-water is in pbufs.
+  - Goodput was about `TCP_SND_BUF`/RTT (32768 B per 106–107 ms). **[Audit K4]** This
+    is throughput-based consistency arithmetic on unaligned windows, not direct
+    evidence.
 - **Within the original session,** the one valid large-write pair moved −0.3 % while
   both small-write pairs moved +80–88 %. This is a descriptive difference with
   n = 1 vs 2 pairs. It does not meet the registered standard (G3 in both pairs).
@@ -230,11 +264,14 @@ large application writes than for small ones?
 - Both invalid supplementary attempts repeated the byte-limited, non-queue-bound state
   at Q = 44 and Q = 88. That is consistent with the above, but they are INVALID and
   do not count as replications.
-- Host state changes absolute large-write goodput by a few percent between sessions.
+- ~~Host state changes absolute large-write goodput by a few percent between sessions.
   Supplementary attempt 2 delivered 2.522 Mbps with about half the QEMU CPU of the
   original A1/A2 attempts (2.450–2.470). That attempt is invalid, so this is only an
   indication. It does show why a cross-session pairing would be confounded at that
-  scale.
+  scale.~~ **[Audit K10]** Withdrawn. The only cross-session goodput value comes from
+  an INVALID attempt, so it supports no statement about host state shifting goodput.
+  Cross-session pairing is excluded on design grounds (`protocol.md` §1), not on this
+  evidence.
 
 ### Mechanistic explanation (SOURCE, consistent with the observed PCB state; not experimentally demonstrated)
 
@@ -242,13 +279,14 @@ large application writes than for small ones?
   (`api_msg.c:1542-1553`). The queue-count checks bind only when
   `snd_queuelen ≥ TCP_SND_QUEUELEN` (`tcp_out.c:333-338`), or when the projected
   queue would exceed it (`:621-625`).
-  - With about 1365 B per queue entry (observed), a full 32768-B buffer holds about
-    24 entries, so the byte limit is reached before Q = 44.
+  - With about 1365 B per ~~queue entry~~ pbuf (observed), a full 32768-B buffer holds about
+    24 ~~entries~~ pbufs **[Audit K2]**, so the byte limit is reached before Q = 44. The
+    same bytes are only ≈ 22.4 MSS segments; `snd_queuelen` counts pbufs.
   - Raising Q to 88 therefore relaxes a limit that is not binding, and a near-zero
     response is expected.
 - **Small writes.** Under `TCP_NODELAY` with no `MORE` flag, each 32-B write is one
   pbuf (`tcp_out.c:259-265`; `sockets.c:999-1003`; observed 1.000 pbuf per write).
-  44 entries hold 1408 B, far below `snd_buf`, so the queue limit binds first, and
+  44 ~~entries~~ pbufs **[Audit K2]** hold 1408 B, far below `snd_buf`, so the queue limit binds first, and
   raising Q raises that cap.
 - **Status.** The observed PCB state directly shows *which* constraint was active in
   the measured attempts. The causal statement "Q does not matter for large writes
@@ -260,10 +298,14 @@ large application writes than for small ones?
 
 - What limits the 32-B sender at Q = 88 during the 64–76 % of samples when it is not
   blocked in lwIP. Per-packet emulation cost is plausible (QEMU CPU 715–830 ms/s);
-  guest CPU is not instrumented.
+  guest CPU is not instrumented. **[Audit K5]** The QEMU CPU figure is not evidence of
+  a CPU bottleneck. It is summed over QEMU threads, below one core-second per second,
+  and expected to rise with packet rate.
 - The origin of the platform disturbances. The supplementary signature (high QEMU
-  run-delay, mostly idle Linux VM, no reported steal) suggests a cause below the Linux
-  VM. That cannot be observed here.
+  run-delay, mostly idle Linux VM, no reported steal) ~~suggests~~ is compatible with
+  **[Audit K6]** a cause below the Linux VM. That cannot be observed here, and in-VM
+  scheduling causes that were not checked are not excluded. Location and cause are
+  unidentified.
 - **VS Code as the cause of `qpilot_A1_2`'s stall is not supported.** The worst
   disturbance in the whole pilot happened with VS Code absent. Stopping VS Code did
   not prevent stalls, though that does not rule out its contribution in the original
@@ -280,8 +322,10 @@ large application writes than for small ones?
 - **Across write sizes,** the original session holds host state nominally constant,
   with VS Code resident throughout. But the per-size differences in packet rate, CPU
   load and ACK behaviour are built into the design. Comparing ratios cancels per-size
-  constants, not interactions: the 32-B Q = 88 cell runs close to QEMU's CPU
-  capacity, the 4096-B cells do not.
+  constants, not interactions: ~~the 32-B Q = 88 cell runs close to QEMU's CPU
+  capacity, the 4096-B cells do not.~~ **[Audit K5]** the 32-B Q = 88 cell has the
+  highest QEMU CPU (715–830 ms/s). Whether that is near a capacity limit is not
+  established.
 - **The supplement** was meant to give a VS Code-free large-write pair. Both attempts
   failed validity. Even if they had passed, no VS Code-free small-write data exist,
   so the cross-write-size comparison would have been cross-session (as `protocol.md`
@@ -301,11 +345,16 @@ large application writes than for small ones?
   blocked on byte space (`PEND_BYTES` 82–84 %), not starved by the application. At
   32 B the formal `mech_*` rule mislabels queue blocking as `app_limited` (N20). Any
   "application-limited" attribution with small writes must be read with N20 in mind.
+  **[Audit K3]** Precisely: `app_limited` requires only `snd_buf > 0`, i.e. available
+  byte capacity, which does not establish an application supply limitation. The
+  `PEND_QFULL` samples (pending write refused at `tcp_out.c:336`, full live queue,
+  `snd_buf ≥ 32 B`) are direct counterexamples.
 - **Host/platform effects.** They are a recurring threat to validity.
   - 3 of the 10 real attempts (`qpilot_A1_2`, `qpilot_sup_A1_1`, `qpilot_sup_A2_1`)
     are INVALID for timing or stall reasons, and stopping VS Code did not prevent
     this.
-  - Host state also shifts absolute goodput by a few percent between sessions.
+  - ~~Host state also shifts absolute goodput by a few percent between sessions.~~
+    **[Audit K10]** Withdrawn: not established, because it rests on an INVALID attempt.
   - Single-attempt or few-percent throughput differences on this platform therefore
     cannot be attributed to lwIP configuration.
   - Only large, repeated effects backed by PCB state survive, such as the ×1.8

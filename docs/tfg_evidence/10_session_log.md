@@ -1346,3 +1346,51 @@ Found (not sought):
     indicative only).
 Not done (by instruction): no further attempts, no instrumentation or analysis
   changes, no evidence-auditor pass.
+
+### 2026-11-30 (continued, same session) — Queue-count study: final evidence audit; wording corrections K1-K12; study concluded
+Commits: one documentation commit carrying this entry (no data, code, firmware, threshold
+  or validity change).
+Done:
+  - At the user's request, audited the queue-count study's documentation against the
+    source, raw logs, traces and analysis scripts. Record:
+    `bsp/qemu-vexpress-a9/experiment/exploratory/queue-count/final_audit.md`.
+    No attempt run, nothing reclassified, original verdict INCONCLUSIVE and both
+    supplementary INVALID results kept, protocol/amendments/thresholds/raw files
+    untouched.
+  - Terminology (K1, K2):
+    - `snd_buf` is available byte capacity (`tcp.h:271`). The 4096-B condition
+      `snd_buf == 0` (96.2-97.5 % of window samples, recounted from `instr.trace`)
+      means the capacity was exhausted: the buffer was fully occupied by
+      sent-but-unacked data. The coordinator's earlier chat summary called this
+      "empty"; that word was never in a repository file (`05` row 15).
+    - `snd_queuelen` counts pbufs, not segments (`tcp.h:273`). At 4096 B, 24 pbufs
+      correspond to ~22.4 MSS segments.
+  - Cross-clock (K9, new `11` N23): tabulated guest span, host connection duration,
+    their ratio (`analyse.py:429-430`), both windows and the stop-poll bounds for all
+    10 real attempts. Alignment of the host goodput window with the guest-state window
+    is NOT ESTABLISHED for any attempt: only upper bounds on the end offset (0.75-2.98 s
+    for the valid attempts, 22.8 s for `qpilot_sup_A1_1`), no lower bound, and an
+    unverified start offset. The earlier 60/r estimates are withdrawn (`05` row 17).
+    G1/G2 and all queue/refusal metrics are single-clock and unaffected; goodput
+    correctness is unaffected.
+  - Causal wording (K3-K8, K10): precise N20 counterexample statement; per-RTT
+    arithmetic relabelled as throughput-based inference; QEMU CPU not evidence of a
+    bottleneck (`05` row 16); stall location and cause unidentified; the x1.88/x1.80
+    ratios are observed effects whose magnitude is not attributed to queue relief
+    alone; VS Code hypothesis explicitly weakened; "host state shifts goodput"
+    withdrawn because it rested on an INVALID attempt (`05` row 19; supersedes the
+    "Found" bullet of this session's earlier entry).
+  - Source-reading error (K11): `08`'s "ERR_MEM on snd_buf / snd_queuelen exhaustion"
+    is wrong for `snd_buf`. The zero-length `tcp_write()` path never returns ERR_MEM;
+    pilot counters show 0 byte ERR_MEM in all 6 4096-B attempts. Inline correction
+    note in `08` (no design decision affected) and `05` row 18.
+  - Transcription error (K12): `analysis.md` listed `qpilot_A2_1`'s guest span as
+    60.25 s; the recorded value is 60.34 s.
+  - Corrections are inline in both `analysis.md` files (struck text kept, tagged
+    `[Audit Kn]`). `11`: N20 and N12 qualified, N23 added, N21 moved to Resolved
+    (study concluded). `05`: rows 15-19.
+Assessment recorded (`final_audit.md` §5): the queue-limited 32-B case is usable as a
+  qualified, exploratory known-mechanism example. It validates that joint sender-state
+  evidence identifies a pbuf-queue limit with byte capacity free, and it is a negative
+  example for the formal `mech_*` rule (N20). Thesis use needs a separate recorded
+  decision.
