@@ -8,6 +8,15 @@
 #
 # SUPERSEDED: the former 6-config B/C/D x 4 RTT x 5 rep = 120-run matrix.
 # TCP_SND_QUEUELEN and MEMP_NUM_TCP_SEG are now PINNED CONTROLS, not factors.
+#
+# PROTOCOL VERSION alpha-1 (2026-11-30, prospective, before any formal
+# observation): experiment/alpha_protocol.md. It closes N19 (59.0 guest-s
+# coverage floor), freezes GATE_DRIFT_FRAC/GATE_GAP_FACTOR, adds the
+# dual-clock stop rule + 180 s watchdog, makes host-[3,60) receiver goodput
+# the primary throughput metric, and adds identity/qdisc-delta gates. Where a
+# field below and alpha_protocol.md disagree, alpha_protocol.md is the newer
+# decision; the alpha_protocol block at the end of this file is its
+# machine-readable form.
 
 meta:
   repository: ~/NetworkPerfomance/bsp/qemu-vexpress-a9
@@ -27,7 +36,10 @@ research_question: >
   mechanisms may be active; no migration assumed.
 
 independent_variables:
-  rtt_ms: [50, 100, 200, 500]
+  rtt_ms: [50, 100, 200, 500]              # LEGACY NAME. Meaning (alpha-1): configured
+                                           # ADDED one-way delay, netem on tap0 root
+                                           # (host->guest, the ACK path). Not a
+                                           # measured RTT; see measured_rtt_ms.
   tcp_snd_buf: [8196, 16384, 32768]        # L0, L1, L2
 
 controls_pinned:
@@ -149,6 +161,10 @@ tbd_from_pilot:
                                # minimum is the only floor that currently
                                # applies, and no new threshold is set here
                                # without an explicit, versioned decision.
+                               # [2026-11-30: that versioned decision is
+                               # alpha-1 -- guest span >= 59.0 s floor,
+                               # prospective only; see alpha_protocol.block
+                               # below and 11 N19 (Resolved).]
   sampling_interval_ms: 20     # Direct evidence at 4 cells (L0/L1/L2 @
                                # 50ms, L2 @ 500ms -- 13_pilot_20ms.md,
                                # 24/24 attempts): no timeout, no trace
@@ -196,6 +212,11 @@ invalid_run_replacement_policy:
   max_replacement_attempts_per_cell_repetition: 1
   on_second_invalid: escalate_to_coordinator_do_not_auto_retry
   rule: "never rerun under the same run_id; always allocate a new one"
+  # alpha-1: the replacement runs immediately after the invalid attempt, in
+  # the same schedule position. A second INVALID marks the slot EXHAUSTED
+  # and halts the campaign driver. ABORTED_PREMEASUREMENT (failure before
+  # `iperf -c`) is recorded but does not consume the replacement; two in a
+  # row halt the driver. Three consecutive INVALID attempts halt the driver.
 
 rejected_points:
   - value: 65536
@@ -205,7 +226,8 @@ rejected_points:
 
 separate_run_sets:
   platform_characterization:
-    rtt_ms: [0]
+    rtt_ms: [0]                  # 0 = no netem qdisc (wrapper deletes root;
+                                 # kernel default fq_codel returns), not zero RTT
     tcp_snd_buf: [8196, 16384, 32768]
     note: "reported separately; not a pass/fail gate"
   pinning_control:
@@ -218,6 +240,12 @@ run_ordering:
   randomize_within_block: rtt
   repeat_sequence: n_times
   seed: recorded_per_plan
+  # alpha-1 concrete form: experiment/scripts/make_formal_schedule.py ->
+  # experiment/formal_schedule.csv (seed in every row). Six rounds; round r =
+  # repetition r of every main+platform cell, blocked by image (L0/L1/L2 in
+  # seeded order, delays 0/50/100/200/500 in seeded order within a block),
+  # then pinning-control round r (STOCK/PINNED blocks in seeded order,
+  # 50/500 in seeded order within a block). Fresh QEMU boot per attempt.
 
 validity_gates:
   # A run failing ANY of these must be recorded as INVALID with its reason,
@@ -365,6 +393,34 @@ per_run_record_fields:
     - qdisc_dropped
     - qdisc_overlimits
     - qdisc_backlog
+  alpha_1_additions:              # written by collect_run_meta.sh when
+                                 # --protocol-version alpha-1 (2026-11-30)
+    - protocol_version
+    - attempt_slot                 # schedule slot this attempt fills (e.g. R3-017)
+    - attempt_number               # 1 = first, 2 = the single replacement
+    - image_sha256                 # booted ELF, verified against the build record
+    - goodput_window_mbps          # PRIMARY: host bytes in [3,60) s * 8 / 57 s
+    - goodput_window_bytes
+    - goodput_window_rows          # must be 57
+    - goodput_window_zero_rows     # legitimate zero-byte seconds inside the window
+    - guest_span_s                 # sample_span_ticks / tick_per_second (N19 floor 59.0)
+    - host_conn_duration_s         # whole-connection summary row end - start
+    - guest_host_span_ratio        # descriptive only; no alignment claim (N23)
+    - window_lo_tick               # nominal window bounds in guest ticks
+    - window_hi_tick
+    - window_first_retained_tick
+    - window_last_retained_tick
+    - window_end_observed          # yes iff last retained sample within one
+                                   # interval of window_hi_tick (descriptive)
+    - qdisc_delta_packets          # post - pre snapshots of the same qdisc
+    - qdisc_delta_dropped
+    - qdisc_delta_overlimits
+    - netem_pre_ok
+    - netem_post_ok
+    - duration_reached             # dual-clock stop condition met before watchdog
+    - stop_met_last                # host | guest | both | watchdog
+    - trace_vs_dump_mech_match     # whole-run trace classification == firmware
+                                   # counters (reported, not a gate)
   bookkeeping:
     - runtime_or_socket_errors
     - valid                       # compatibility field, 2026-10-08
@@ -387,3 +443,47 @@ validity_gates_additional:
      mechanism evidence and must not be counted toward n)"
   - "instr_snd_queuelen_max > tcp_snd_queuelen (impossible; instrumentation fault)"
   - "instr_inflight_max > instr_snd_wnd_max (bounds violation; instrumentation fault)"
+  # alpha-1 additions (2026-11-30, experiment/alpha_protocol.md section 6):
+  - "guest sample span < 59.0 s (N19 coverage)"
+  - "host [3,60) per-second coverage not exactly 57 aligned rows (primary goodput unavailable)"
+  - "not exactly one host connection from 192.168.10.2 in the attempt's own capture"
+  - "boot banner missing, or booted image sha256 != registered image for the config"
+  - "instr_interval/instr_tier read-back not 20 ms / full, or sampler not armed exactly once"
+  - "dual-clock stop condition not met before the 180 s watchdog (duration_reached=0)"
+  - "qdisc drop or overlimit DELTA (post - pre) > 0, or netem representation wrong before/after"
+  - "guest error line, host iperf stderr non-empty, or detach did not stop the sampler"
+  - "harness did not complete / a required artefact is missing"
+
+# ---------------------------------------------------------------------------
+# alpha-1 machine-readable block (2026-11-30). Prose, rationale and the full
+# gate list: experiment/alpha_protocol.md. Prospective: archived pilot and
+# exploratory data keep their own definitions.
+# ---------------------------------------------------------------------------
+alpha_protocol:
+  version: alpha-1
+  document: experiment/alpha_protocol.md
+  nominal_guest_observation_s: 60
+  guest_state_window_s: [3, 60]          # from first_sample_tick, guest ticks
+  guest_span_floor_s: 59.0               # N19; smaller => INVALID (N19 coverage)
+  gate_drift_frac: 0.005                 # FROZEN (was PROPOSAL)
+  gate_gap_factor: 2                     # FROZEN (was PROPOSAL)
+  sampling_interval_ms: 20               # set explicitly every boot; firmware default 100
+  sampler_tier: full
+  stop_rule: dual_clock                  # host CSV row ending >= 60.0 s AND >= 12 guest
+                                         # 5-s client reports; 0.5 s polling
+  stop_watchdog_host_s: 180              # from `iperf -c`; expiry => duration_reached=0 => INVALID
+  primary_goodput:
+    clock: host
+    window_s: [3, 60]                    # per-second rows with start 3..59, end = start + 1
+    required_rows: 57
+    zero_rows: counted_as_zero_bytes     # iperf 6-field short rows
+    on_incomplete: INVALID_no_fallback
+  netem_zero_representation: "no netem root qdisc (tfg-set-netem 0 deletes root; kernel default qdisc fq_codel)"
+  measured_rtt_method: "ICMP echo host->guest, 10 probes, 0.5 s spacing, before transfer; average"
+  firmware_images: [L0, L1, L2, STOCK]   # PINNED uses the L0 image (identical config)
+  images_record: docs/tfg_evidence/raw_logs/formal_alpha/builds/
+  raw_evidence: docs/tfg_evidence/raw_logs/formal_alpha/attempts/<run_id>/
+  attempts_ledger: experiment/formal_attempts.csv
+  schedule: experiment/formal_schedule.csv
+  accepted_classes: [VALID_NORMAL, VALID_ANOMALOUS]
+

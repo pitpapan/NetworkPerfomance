@@ -40,6 +40,28 @@
 - The specific `TMRDBG`/temporary print statements used to diagnose `polltmr` behaviour (both were reverted; `tcp.c` is confirmed clean).
 - Exact tmux/QEMU session management commands, `sudo` password handling, terminal capture quirks.
 
+## Update 2026-11-30 (alpha-1) — supersedes parts of the lists above and below
+
+- **Methodology findings, first bullet, superseded:** the sampler no longer
+  chains through `tcp_poll`; it is a periodic soft timer that touches no PCB
+  callback slot (`08`). The single-slot observation stays a valid lesson for
+  callback-based designs, not a description of this instrument.
+- **"Not yet supported", second bullet, superseded:** in-transfer samples have
+  existed since the soft-timer sampler (`09`, `13`). Formal Alpha data are
+  recorded in `docs/tfg_alpha/`; claims from them carry the status given in
+  `docs/tfg_alpha/claims.md`.
+- **New candidate (Discussion / Threats to validity):** `snd_buf > 0`
+  ("byte space free") does not establish application limitation — a direct
+  counterexample exists in the closed queue-count study (`11` N20, audit K3),
+  exploratory, n = 2 per cell.
+- **New candidate (Implementation):** byte-space waits on lwIP's blocking write
+  path go through a zero-length `tcp_write()` and never return `ERR_MEM`
+  (`08` K11; SOURCE plus queue-count observation).
+- **Wording constraints for every chapter:** `alpha_protocol.md` §3 (sampled
+  high-water ≠ proof of no refusal; pbufs ≠ segments; guest self-consistency ≠
+  host-clock agreement; trigger design ≠ scheduling-free instants; 32768 =
+  largest tested; sampled zero = observed zero).
+
 ## Not yet supported (do not write as if proven)
 
 - Any quantitative claim about how `TCP_SND_BUF`, `TCP_SND_QUEUELEN`, or `MEMP_NUM_TCP_SEG` actually affect throughput or RTT — **zero formal Phase 1 data exists**.

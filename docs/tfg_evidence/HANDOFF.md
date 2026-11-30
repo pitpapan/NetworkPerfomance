@@ -4,6 +4,24 @@
 > This handoff is a secondary index to that evidence.
 > Claims marked `SESSION-DERIVED` require preservation or re-verification before being used as final thesis evidence.
 
+## 0. Current state (2026-11-30) — read before sections 2, 5 and 7, which are STALE
+
+- Branch `thesis/alpha` (from `clean-benchmark` `23e7c1f`) carries the Alpha
+  thesis work: formal protocol **`alpha-1`**
+  (`bsp/qemu-vexpress-a9/experiment/alpha_protocol.md`), the formal runner and
+  analysis, the campaign record, and the draft in `docs/tfg_alpha/`. Campaign
+  coverage and results live there (`docs/tfg_alpha/STATUS.md`), not here.
+- Section 2 ("zero throughput results") and section 7 ("design a periodic
+  sampler") are historical: the sampler exists (periodic soft timer, `08`), the
+  20 ms pilot ran (`13`), the protocol is frozen (`manifest.yaml`, alpha-1), and
+  N19 is closed prospectively (59.0 guest-s floor).
+- Section 5: repetitions are **6** per cell (frozen 2026-10-08), not "TBD".
+- The closed queue-count study (verdict `INCONCLUSIVE`, supplement `INVALID`)
+  is copied with provenance to `docs/tfg_alpha/queue_count_study/`; its source
+  commit `2733eeb` is on the local branch `experiment/queue-count-pilot` only.
+- Read the sender-state fields with their alpha-1 labels: `mech_app_limited` =
+  byte space free (not proof of application limitation, `11` N20).
+
 Full detail lives in the numbered files in this directory (`00_project_state.md` … `08_design_rationale.md`). This file is the map, not the territory. **If this file and `00`/`08` ever disagree about the design, `08_design_rationale.md` wins** — it exists specifically to stop the design drifting back to a superseded framing.
 
 ---

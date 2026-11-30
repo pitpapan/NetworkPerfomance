@@ -55,6 +55,15 @@ different things and must not be conflated:
     approaches the limit, the queue did not bind anywhere. This is
     direct observation over the whole grid, not extrapolation from
     a sample. This is the load-bearing evidence.
+    [Narrowed 2026-11-30, alpha-1 (`experiment/alpha_protocol.md` §3):
+    the high-water is SAMPLED (20 ms). A sampled maximum below the cap is
+    sampled evidence of headroom; it does not exclude brief refusals
+    between samples, nor projected-overflow refusals below the committed
+    cap (`tcp_out.c` projection check). `snd_queuelen` counts pbufs, not
+    segments (`tcp.h:273`); the segment pool is a different resource and
+    is not sampled by `instr.c` at all, so "segment-pool usage recorded"
+    above is not what the instrument records. "Did not bind anywhere"
+    becomes "no sample observed the queue at its cap".]
 
 Three claims that must stay distinct in the thesis text:
   - "the pinned limit did not bind"      (Layer 2, complete)
@@ -85,6 +94,10 @@ Ladder rule (why each point, not "powers of two"):
                  capacity at all.
     L2 = 32768 — largest reachable point; tests whether the response
                  persists across the range.
+                 [Narrowed 2026-11-30, alpha-1 §3: largest TESTED point.
+                 65536 fails (u16 truncation); values between 32768 and
+                 65535 were never built, so 32768 is not shown to be the
+                 largest feasible value.]
 
 In application-write units (IPERF_BUFSZ = 4096, F14) the ladder is
 2 -> 4 -> 8 writes per buffer. At L0 the buffer holds two writes,
@@ -224,7 +237,10 @@ set by `rt_timer_start()` and advances on the system tick
 (`RT_TICK_PER_SECOND` = 100, so 10 ms resolution), with no dependency on
 packet arrivals, ACKs, lwIP's TCP timers, or the application's write
 loop. That is the independence requirement, met structurally rather than
-argued.
+argued. [Narrowed 2026-11-30, alpha-1 §3: the trigger DESIGN is
+packet-independent; the actual sampling instant still depends on the
+timer thread being scheduled and on acquiring the lwIP core lock, and the
+recorded tick is read after the lock is released.]
 
 A **hard** timer was rejected: its callback runs in tick ISR context,
 where blocking on `lock_tcpip_core` is not permitted, and the callback
@@ -322,7 +338,11 @@ The sampler records `first_sample_tick`, `last_sample_tick` and
 `sample_count`, and reports `sample_span_ticks`. Because the interval is
 known and tick-quantised, the expected sample count is
 `sample_span_ticks / interval_ticks + 1` exactly, so every run carries
-its own arithmetic proof that the clock did not drift or stall — a
+its own arithmetic proof that the clock did not drift or stall
+[narrowed 2026-11-30, alpha-1 §3: proof that the sampler kept pace with
+the GUEST tick; it says nothing about agreement with host wall time or
+the absence of platform stalls — the guest tick itself ran at
+0.73-1.00 of host time in the queue-count pilot, `11` N23] — a
 property `tcp_poll` and `tcp_sent` could not offer even in principle
 (under `tcp_sent` the expected count is unknown; under `tcp_poll` it was
 zero). At L0 / 50 ms this check was exact: 319 observed against 319

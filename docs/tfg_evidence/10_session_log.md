@@ -1394,3 +1394,72 @@ Assessment recorded (`final_audit.md` §5): the queue-limited 32-B case is usabl
   evidence identifies a pbuf-queue limit with byte capacity free, and it is a negative
   example for the formal `mech_*` rule (N20). Thesis use needs a separate recorded
   decision.
+
+### 2026-11-30 — Alpha: protocol `alpha-1`, formal runner, formal campaign, thesis draft (branch `thesis/alpha`)
+
+Driven by `CLAUDE_TFG_ALPHA_PLAN.md` (user-provided handoff, committed in
+`d82078e`). This entry is written in stages during the session; each stage is
+committed with the work it describes.
+
+**Stage 1 — baseline (commit `d82078e`).**
+- Local `clean-benchmark` = `origin/clean-benchmark` = `23e7c1f` (the commit the
+  handoff inspected remotely). No local or remote formal data: no
+  `experiment/results.csv`, no `experiment/results/`, all 19 matrix rows
+  `pending`. Other refs: `minimum/check` = `23e7c1f`; `origin/procotol` is an old
+  unrelated line (`ac28697`), not an ancestor; `experiment/queue-count-pilot`
+  ends at `2733eeb`, which is on **no** remote.
+- Queue-count study verified from its files (not from chat): verdict
+  `INCONCLUSIVE` (`processed/summary.json`, protocol `v1+A01+A02`), both
+  supplementary attempts `INVALID` (`supplementary_4096/results.csv`).
+  Classifications retained.
+- `thesis/alpha` created from `23e7c1f` in the existing checkout (it held only
+  the untracked plan file, so no worktree was needed). Imported from `2733eeb`:
+  `05`, `08`, `10`, `11` (fast-forward of those files: the queue-count sessions'
+  records, N20–N23, K11) and byte-identical copies of the study's reports and
+  processed outputs into `docs/tfg_alpha/queue_count_study/` with sha256
+  provenance. No queue-count firmware or configuration was brought over.
+- Ignored dependency: working `iperf.c` sha256 `0f978aaa…` = upstream `b77ba3f`
+  (`06fa3a45…`) + the 3-hook patch; reproduced from the patch byte for byte.
+  Patch tracked at `experiment/deps/`, with `check_deps.sh`.
+
+**Stage 2 — protocol amendment `alpha-1` (this commit).**
+- `experiment/alpha_protocol.md` written; `manifest.yaml` reconciled (header
+  pointer, factor label, ordering/replacement detail, new record fields, gate
+  list, machine-readable `alpha_protocol` block); `00`, `06`, `HANDOFF` given
+  dated current-state blocks with stale rows marked; four dated narrowing notes
+  added to `08`; `11` N19 moved to Resolved (prospective closure), B5/N5/N13/N23
+  annotated.
+
+Found (not sought):
+- `tfg-set-netem 0` **deletes** the root qdisc (source read); the kernel default
+  `fq_codel` then appears. The old collector's literal `delay ${RTT}ms` check
+  would therefore mark every 0-ms run `INVALID`, and its live qdisc counters are
+  cumulative across attempts at the same delay (`tc qdisc replace` keeps stats).
+- `set_config.sh` writes its build log and macro dump to fixed paths in
+  `raw_logs/` (`build_L0.log`, …), so running it again would overwrite archived
+  Phase 0 build evidence. The Alpha images are therefore built by a separate
+  script into `raw_logs/formal_alpha/builds/`.
+- `08`'s Layer-2 text said "segment-pool usage recorded at every cell";
+  `instr.c` records no segment-pool usage at all (only `snd_queuelen`, pbufs).
+- `tap0` exists today (persistent, uid 1000); an idle `iperf3.service`
+  (systemd, port 5201) runs on the host. Not touched; recorded per attempt.
+
+Decisions taken (with reasons):
+- **59.0 guest-s floor** — the handoff's contract; already the queue-count
+  pilot's reported convention; below every archived 20 ms-pilot span (lowest
+  59.28 s, recomputed from the 24 JSONs), so it does not contradict accepted
+  data, and it is applied prospectively only.
+- **180 s watchdog** — no formal timeout existed; the queue-count 150 s value
+  was that study's own; the handoff default applies.
+- **PINNED uses the L0 image** — identical configuration (8196/44/44);
+  `set_config.sh` already defines PINNED as an alias of L0. Building a second,
+  byte-different image would add a build difference, not remove one.
+- **Images built once before the campaign** — fixed firmware identity per run,
+  no builds inside measurement windows.
+- **Replacement runs immediately after the invalid attempt** and the driver
+  halts on any second invalid, on two consecutive pre-measurement aborts, or on
+  three consecutive invalid attempts — so an infrastructure outage cannot
+  silently exhaust replacement slots.
+- **Collector amended, not duplicated** — `collect_run_meta.sh` stays the single
+  formal collector; the alpha-1 gates are added behind
+  `--protocol-version alpha-1`.
