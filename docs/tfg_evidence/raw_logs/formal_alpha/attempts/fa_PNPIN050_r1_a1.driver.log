@@ -1,0 +1,2 @@
+[2026-11-30T17:27:11.189Z] == formal attempt fa_PNPIN050_r1_a1: PN-PIN-050 PINNED (image L0) delay=50ms slot=PN-PIN-050-r1 attempt=1 -> /home/vboxuser/NetworkPerfomance/docs/tfg_evidence/raw_logs/formal_alpha/attempts/fa_PNPIN050_r1_a1 ==
+[2026-11-30T17:28:29.447Z] == fa_PNPIN050_r1_a1 complete; classify with record_formal.sh ==

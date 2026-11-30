@@ -1,0 +1,8 @@
+rx_packets=581314
+rx_bytes=596206364
+rx_dropped=0
+rx_errors=0
+tx_packets=379425
+tx_bytes=20497926
+tx_dropped=0
+tx_errors=0

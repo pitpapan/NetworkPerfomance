@@ -1,0 +1,35 @@
+{
+ "run_id": "fa_PCL0000_r1_a1",
+ "problems": [],
+ "boot_banner_count": 1,
+ "interval_readback": [
+  "instr: interval=20ms (2 ticks)"
+ ],
+ "tier_readback": [
+  "instr: tier=full"
+ ],
+ "sampler_armed": [
+  "instr: sampler armed on fd=4 interval=20ms (2 ticks) tier=2"
+ ],
+ "guest_errors": [],
+ "guest_iperf_reports": [
+  "[I/iperf] iperfc01: 27.5310 Mbps!",
+  "[I/iperf] iperfc01: 29.4510 Mbps!",
+  "[I/iperf] iperfc01: 29.1170 Mbps!",
+  "[I/iperf] iperfc01: 29.3070 Mbps!",
+  "[I/iperf] iperfc01: 31.5880 Mbps!",
+  "[I/iperf] iperfc01: 33.3110 Mbps!",
+  "[I/iperf] iperfc01: 28.5340 Mbps!",
+  "[I/iperf] iperfc01: 33.4230 Mbps!",
+  "[I/iperf] iperfc01: 26.1220 Mbps!",
+  "[I/iperf] iperfc01: 33.2850 Mbps!",
+  "[I/iperf] iperfc01: 32.5450 Mbps!",
+  "[I/iperf] iperfc01: 33.3970 Mbps!"
+ ],
+ "disconnect_lines": [
+  "msh />[W/iperf] Disconnected, iperf server shut down!"
+ ],
+ "instr_dump_count": 2,
+ "instr_trace_rows": 3041,
+ "instr_trace_begin": "INSTR_TRACE_BEGIN run_id=fa_PCL0000_r1_a1 written=3041 retained_from=0 stride=1"
+}
