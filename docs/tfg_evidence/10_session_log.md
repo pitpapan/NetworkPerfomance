@@ -1564,3 +1564,20 @@ Still unknown after this session:
 - Why "byte space free" at 50 ms is lowest at L1.
 - What limits the sender at 0 ms (emulated CPU, host scheduling, stack cost).
 - Sampler cost at 20 ms.
+
+**Final evidence review (read-only, evidence-auditor) — PASS WITH QUALIFICATION.**
+No measurement-path defect that could misclassify an attempt; 114/114 mechanically
+valid under alpha-1; no joint-clock quantity computed; queue-count study
+represented accurately. Eight MINOR corrections applied, no claim reversed, no
+re-run: (1) the goodput/`TCP_SND_BUF·RTT` range is 0.968–1.004, the median-probe
+RTT estimator is disclosed as a post-data descriptive choice (registered average
+gives 1.06–1.12 per run — the reviewer's "≈1.08" was recomputed), and ping (1 ms
+at ≥ 100 ms) and metric resolution caveats added; (2) the low PINNED run's span
+ratio no longer described as a slow guest clock; (3) per-run max of byte space
+free (6.6 %) given beside the 5.2 % cell mean; (4) CPU saturation "not
+indicated", not "implausible"; (5) the on-device check phrased as consistency;
+(6) the "first 3 s" localisation recounted over all 114 traces and made
+reproducible in `analyse_formal.py` — 1891 unsent samples, all before the window
+(latest 1.50 s), none after; (7) the queue-count 0.73 ratio marked as from an
+INVALID attempt and called a span ratio; (8) qdisc drops stated as ACK-direction
+only. Tests 25/25 after the changes; analysis regenerated.

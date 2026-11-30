@@ -733,10 +733,25 @@ of probes 2–10), is:
 | 200 ms | 0.993–0.994 |
 | 500 ms | 1.002–1.004 (within the metric's resolution) |
 
-Equivalently, the implied cycle `TCP_SND_BUF·8/goodput` exceeds the idle ping RTT
-by 1.7 ms at 50 ms and by 1.2–1.9 ms at 100–200 ms. The excess is roughly the
-same for all three buffer sizes. These comparisons use host-side quantities and
-the configured constant only.
+Across the main grid the ratio is therefore 0.968–1.004. Equivalently, the
+implied cycle `TCP_SND_BUF·8/goodput` exceeds the idle ping RTT by 1.7 ms at
+50 ms and by 1.2–1.9 ms at 100–200 ms. The excess is roughly the same for all
+three buffer sizes. These comparisons use host-side quantities and the
+configured constant only.
+
+Two caveats on precision:
+
+- **The RTT estimator was chosen after the data.** Using the median of probes
+  2–10 is a descriptive choice made at analysis time; it is not part of the
+  registered analysis (`alpha_protocol.md` §7). With the registered 10-probe
+  average, which includes the ARP-carrying first probe, the same ratios are
+  1.06–1.12 per run, i.e. above 1, which is why that average is not used as the
+  reference.
+- **Resolution at long delays.** ping prints three significant digits, so at
+  100 ms and above each probe has a 1-ms resolution. At 200 ms one buffer per
+  window corresponds to about 0.7 ms of cycle at L0. The 1.2–1.9 ms excess is
+  therefore close to the resolution of both measurements at 200 ms, and it is
+  unresolvable at 500 ms.
 
 ### 5.3 Sampled sender state in the main grid
 
@@ -755,9 +770,11 @@ run's window holds 2849–2850 samples.*
 - **"Bytes exhausted, all sent"** makes up the rest: 94.8–99.7 % of samples.
 - **"Bytes exhausted, unsent queued"** was observed in **0** of the 205 198
   main-grid window samples (and 0 of all 324 896 window samples). The firmware's
-  whole-run counters do record unsent data (17–453 samples per cell); all of it
-  falls in the first 3 s, the connection-start burst (`13`). "Zero" means none
-  observed at 20-ms resolution, not proof of absence.
+  whole-run counters do record unsent data (17–453 samples per cell, 1891 in
+  total). All 1891 trace samples with unsent data lie before the window, the
+  latest 1.50 s after the first sample, and none lie after it: this is the
+  connection-start burst (`13`). "Zero" means none observed at 20-ms
+  resolution, not proof of absence.
 - **Precision objective** (95 % half-width ≤ 2 pp): met for "byte space free" and
   "bytes exhausted, all sent" in every cell. The largest half-width is 0.79 pp,
   at L2/50 ms. It is not established for "bytes exhausted, unsent queued", which
@@ -822,8 +839,11 @@ Figure 4 (`results/figures/fig4_pinning_050.svg`). STOCK (`TCP_SND_QUEUELEN` /
 - At 50 ms PINNED's mean is 0.34 % below STOCK's. One PINNED run, its sixth
   repetition (schedule order 112), reads 1.1969 Mbit/s. Without it the arms
   differ by less than their SDs. That run also has the campaign's lowest
-  guest/host span ratio (0.960: a 63.3-s host connection for 60.75 guest-s),
-  i.e. the guest clock ran slow. It passed every gate and N8 did not flag it.
+  guest-span/host-duration ratio (0.960: a 63.3-s host connection for 60.75
+  guest-s; the stop condition was met last on the guest side). The ratio is
+  descriptive and is not a measurement of clock rate (§4.4), so it is not
+  offered as the reason for the low value. The run passed every gate and N8 did
+  not flag it.
 - The main-grid L0/50 cell, which uses the same image as PINNED, gives
   1.2356 ± 0.0036.
 - At 500 ms the arms are identical, at the metric's resolution.
@@ -858,7 +878,8 @@ modified firmware build with diagnostic hooks on lwIP's write path, a
     free" (`11` N20, audit K3).
   - With 4096-byte writes the queue reached at most 24–25 pbufs and never refused
     a write. This is consistent with the formal L2 cells' sampled 24–31 pbufs.
-- **Clock alignment:** the guest/host clock ratio varied (0.73–1.00) and the two
+- **Clock alignment:** the guest-span/host-duration ratio was 0.96–1.00 in the
+  study's valid attempts (0.73 in one INVALID supplementary attempt), and the two
   windows' alignment was not established (`11` N23). This motivated the formal
   protocol's per-clock reporting.
 
@@ -871,7 +892,8 @@ modified firmware build with diagnostic hooks on lwIP's write path, a
 **Measured.** Across all twelve main cells:
 
 - goodput scaled with `TCP_SND_BUF` (×2.00 per doubling);
-- goodput reached 97–100 % of `TCP_SND_BUF/RTT`, with RTT measured by ping;
+- goodput was 96.8–100.4 % of `TCP_SND_BUF/RTT`, with RTT taken as the median
+  ping probe (a post-data descriptive estimator, §5.2);
 - in 95–99.7 % of samples the sender had no free byte space and nothing unsent;
 - the congestion window and the peer's window were never sampled below the
   buffer.
@@ -880,16 +902,18 @@ modified firmware build with diagnostic hooks on lwIP's write path, a
 configured send-buffer byte capacity, held by data in flight waiting for
 acknowledgement. In the registered question's terms:
 
-- the buffer is **not under-occupied**: "byte space free" is at most 5.2 % of
-  samples;
+- the buffer is **not under-occupied**: "byte space free" has cell means of
+  at most 5.2 % of samples (the per-run maximum is 6.6 %);
 - it is **not occupied-but-unsent**: no window sample had unsent data;
 - it is **occupied by sent data released at the acknowledgement pace**, the
   third category.
 
 Two of the alternative limits are excluded by sampled state: the congestion
-window and the receiver window. Two more are made implausible by the
-measurements: retransmission (§6.2) and host or emulator saturation (QEMU at
-53–443 ms per second, per-run medians). This is the documented `W/RTT` window limit [RFC 7323 §1;
+window and the receiver window. Two more are not indicated by the
+measurements: retransmission (§6.2), and host or emulator saturation (QEMU at
+53–443 ms per second as per-run medians, run-delay peaks up to 174 ms/s). Low
+CPU time is weak evidence on its own (the same caution as audit K5), so the
+latter is "not indicated", not excluded. This is the documented `W/RTT` window limit [RFC 7323 §1;
 Semke et al. 1998] observed from inside the sender. It is a confirmation on this
 platform, not a new mechanism.
 
@@ -927,9 +951,9 @@ That detail is not shown to cause the pattern. **Status: INCONCLUSIVE.**
 |---|---|---|
 | Congestion window | `cwnd ≥ TCP_SND_BUF` in every window sample (lowest 13 565 B at L0/500 ms) | Not the binding limit in sampled state (sampled, 20 ms) |
 | Peer receive window | `snd_wnd = 65535` throughout; ≥ every tested buffer | Not binding for buffers ≤ 32768 |
-| Pbuf queue (`TCP_SND_QUEUELEN`) | sampled max 12–31 of 44; source: 4096-B writes need ≈ 24 pbufs per 32 KB (queue-count study) | Not observed at its cap; refusals between samples not excluded by sampling |
-| Retransmission | `nrtx > 0` never observed; qdisc drops 0 | No activity observed; an activity indicator, not a count (`11` N10) |
-| Application supply | "byte space free" ≤ 5.2 % | The buffer is rarely left with free space, but free space is not evidence of application limitation (§6.4) |
+| Pbuf queue (`TCP_SND_QUEUELEN`) | sampled max 12–31 of 44; with 4096-B writes ≈ 24 pbufs held 32 KB in the queue-count study (exploratory observation) | Not observed at its cap; refusals between samples not excluded by sampling |
+| Retransmission | `nrtx > 0` never observed; qdisc drop deltas 0 on the host→guest (ACK) direction only, which does not cover data segments | No activity observed; an activity indicator, not a count (`11` N10) |
+| Application supply | "byte space free" cell means ≤ 5.2 % (per-run max 6.6 %) | The buffer is rarely left with free space, but free space is not evidence of application limitation (§6.4) |
 | Host/emulator CPU | QEMU 53–443 ms/s (per-run medians) at 50–500 ms | Not indicated in the main grid; dominant candidate at 0 ms (§6.3) |
 
 ### 6.3 The platform regime (0 ms)
@@ -991,9 +1015,11 @@ subject to lwIP's own rules:
 - `TCP_SND_QUEUELEN ≥ 2·⌊TCP_SND_BUF/MSS⌋`;
 - `MEMP_NUM_TCP_SEG ≥ TCP_SND_QUEUELEN`.
 
-The instrument offers a way to check, on a device, that a transfer is in this
-regime. If "bytes exhausted, all sent" dominates and `cwnd` and `snd_wnd` exceed
-the buffer, the buffer is the limit.
+The instrument offers a way to check, on a device, whether a transfer is
+consistent with this regime. If "bytes exhausted, all sent" dominates and `cwnd`
+and `snd_wnd` exceed the buffer in the samples, the observations are consistent
+with the buffer being the binding limit. Short refusals or stalls between
+samples are not excluded.
 
 ---
 
@@ -1026,9 +1052,11 @@ the buffer, the buffer is the limit.
 
 - **Two clocks.** Host goodput and guest state use different clocks and
   different origins.
-- **Guest/host ratio.** In the formal attempts the ratio of guest span to host
-  connection length was 0.960–1.000 per run. In the exploratory study it fell
-  to 0.73.
+- **Guest/host span ratio.** In the formal attempts the ratio of guest span to
+  host connection length was 0.960–1.000 per run. In the exploratory study it
+  was 0.96–1.00 in valid attempts and 0.73 in one INVALID attempt. The ratio is
+  descriptive: it compares windows with different endpoints and is not a
+  clock-rate measurement.
 - **No alignment.** The dual-clock stop guarantees enough collection on both
   clocks, not alignment. No joint quantity is computed (`11` N23).
 - **Primary metric resolution.** The primary metric counts whole seconds of host
@@ -1092,9 +1120,11 @@ with every run shown and every anomaly retained (§5).
 
 - **Supported:** at 50–500 ms of added delay the configured send-buffer capacity
   is the binding sender-side limit. The buffer is full of in-flight data awaiting
-  ACKs, and goodput is 97–100 % of `TCP_SND_BUF/RTT`.
+  ACKs, and goodput is 96.8–100.4 % of `TCP_SND_BUF/RTT` (RTT = median ping
+  probe, a post-data descriptive estimator).
 - **Supported:** at 0 ms the send buffer is not the limit.
-- **Inconclusive:** the origin of the ~1.2–1.9 ms per-cycle excess, the
+- **Inconclusive:** the origin of the ~1.2–1.9 ms per-cycle excess (near the
+  measurement resolution at 200 ms), the
   non-monotonic byte-space share at 50 ms, and the 0-ms bottleneck.
 - **Rejected or narrowed:**
   - "byte space free" read as application limitation;

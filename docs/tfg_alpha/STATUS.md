@@ -14,7 +14,8 @@
 | `baf8379`, `68a98e3`, `ddae6c9` | formal data, rounds 1, 2–3, 4–6 |
 | `41181c6`, `ac634d4` | thesis chapters 1–2 and 3–4 (written between measurement rounds) |
 | `af05689` | formal analysis and generated results |
-| later commits | chapters 5–8, claims, this file, final review |
+| `52dcebc` | chapters 5–8, claims register, status, reproduction; summaries reconciled |
+| next commit | final evidence review (PASS WITH QUALIFICATION) and its eight wording/precision corrections |
 
 ## Measurement coverage
 
@@ -47,7 +48,7 @@ Recorded deviation: one `git add` issued outside the harness during
 
 ## Status of the Alpha deliverable
 
-**ALPHA_COMPLETE** in the sense of the handoff: every registered cell has its
+**ALPHA_COMPLETE** in the sense of the handoff (final read-only evidence review: PASS WITH QUALIFICATION, corrections applied): every registered cell has its
 six accepted repetitions, the registered analysis is produced, and every chapter
 has substantive text. This is a draft for review, not a defended or
 supervisor-approved thesis.

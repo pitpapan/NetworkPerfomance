@@ -15,10 +15,10 @@ Paths are relative to the repository root. `R/` = `docs/tfg_alpha/results/`,
 | C1 | All 114 registered slots were filled by 114 attempts: 94 VALID_NORMAL, 20 VALID_ANOMALOUS, 0 INVALID, no replacement | M | `E/formal_attempts.csv`, `E/results.csv`, `R/summary.json` | VERIFIED |
 | C2 | Every accepted attempt has 57/57 host window rows, a guest span ≥ 59.0 s (60.08–66.24), trace counts equal to the firmware's, and zero qdisc drop/overlimit deltas | M | `E/results.csv` (alpha columns); `analyse_formal.py` assertion | VERIFIED |
 | C3 | At each delay, doubling `TCP_SND_BUF` doubled goodput (L1/L0 1.997–1.999; L2/L1 1.989–2.002) | M | `R/cell_summary.csv` (P1-*), runs `A/fa_P1*` | VERIFIED |
-| C4 | Main-grid goodput is 96.8–100 % of `TCP_SND_BUF·8/RTT_ping`; implied cycle exceeds ping RTT by 1.2–1.9 ms at 50–200 ms | M | `R/results_tables.md` host-side table; `ping_pre.txt` per attempt | VERIFIED (host-side quantities only) |
+| C4 | Main-grid goodput is 96.8–100.4 % of `TCP_SND_BUF·8/RTT_ping` (RTT = median of ping probes 2–10, a post-data descriptive estimator; 1.06–1.12 per run with the registered average); implied cycle exceeds ping RTT by 1.2–1.9 ms at 50–200 ms (near resolution at 200 ms) | M | `R/results_tables.md` host-side table; `ping_pre.txt` per attempt | VERIFIED (host-side quantities only) |
 | C5 | At 500 ms all six runs of a cell are identical because the metric counts whole buffers per window (resolution 0.88 %), not because variation is absent | M + S | per-second rows of e.g. `A/fa_P1L2500_r1_a1/host_iperf.csv` (exactly 65536 B/s); quantum column | VERIFIED |
 | C6 | "Bytes exhausted, all sent" in 94.8–99.7 % of main-grid window samples; "bytes exhausted, unsent queued" in 0 of 205 198 window samples (observed zero at 20 ms) | M | `R/results_tables.md` state table; traces `A/*/instr.trace` | VERIFIED (as sampled) |
-| C7 | All unsent-queued samples fall in the first 3 s (whole-run counts 17–453 per cell vs 0 in the window) | M | `instr_dump.json` `unsent_nonempty_count` vs window | VERIFIED (as sampled) |
+| C7 | All 1891 trace samples with unsent data lie before the window (latest 1.50 s after the first sample); none in or after it | M | all 114 traces; `R/summary.json` `unsent_nonzero_samples_before_window` / `_after_window`; `R/results_tables.md` | VERIFIED (as sampled) |
 | C8 | `cwnd` never below `TCP_SND_BUF` and `snd_wnd` = 65535 in every main-grid window sample | M | `R/results_tables.md` sender-state table | VERIFIED (as sampled, 20 ms) |
 | C9 | Sampled `snd_queuelen` max 12–31 pbufs of 44 (STOCK: 12 of 22); the queue limit was not observed at its cap | M | same table; `instr_dump.json` `snd_queuelen_max` | VERIFIED as sampled; "never refused" NOT claimed |
 | C10 | In the main grid the binding sender-side limit is the send-buffer byte capacity, held by in-flight data awaiting ACKs (not under-occupied, not occupied-but-unsent) | I | C3, C4, C6, C8, C9; RFC 7323 §1 | SUPPORTED |
@@ -28,7 +28,7 @@ Paths are relative to the repository root. `R/` = `docs/tfg_alpha/results/`,
 | C14 | At 0 ms, goodput (29.7–32.0 Mbit/s) does not increase with buffer; byte space free ~95 %; QEMU 0.93–1.79 CPU-s/s; host-stall signature in all 18 runs (16 N8-flagged) | M | `R/cell_summary.csv` PC-*; `hostmon.csv` per attempt | VERIFIED |
 | C15 | At 0 ms the send buffer is not the binding limit | I | C14 | SUPPORTED |
 | C16 | What limits the sender at 0 ms (emulated CPU, host scheduling, stack cost) | I | C14 | INCONCLUSIVE |
-| C17 | Pinning control: no difference observed between STOCK and PINNED at 50 and 500 ms (−0.34 % at 50 ms, one low PINNED run with a slow guest clock) | M | `R/cell_summary.csv` PN-*; `A/fa_PNPIN050_r6_a1` | VERIFIED as observed; equivalence NOT claimed |
+| C17 | Pinning control: no difference observed between STOCK and PINNED at 50 and 500 ms (−0.34 % at 50 ms; one low PINNED run, which also has the lowest span ratio — descriptive, not a clock-rate claim) | M | `R/cell_summary.csv` PN-*; `A/fa_PNPIN050_r6_a1` | VERIFIED as observed; equivalence NOT claimed |
 | C18 | The 4 VALID_ANOMALOUS flags at 500 ms are N8 trailing-bin artefacts (partial row after 60 s); the 16 at 0 ms coincide with host stalls | M | `R/run_table.csv` `n8_location`, `hostmon_ts_gaps`; `A/fa_P1L2500_r1_a1/host_iperf.csv` | VERIFIED (co-occurrence); stall cause INCONCLUSIVE (`11` N12) |
 | C19 | `snd_buf > 0` ("byte space free") does not establish application limitation | M (exploratory) + S | `docs/tfg_alpha/queue_count_study/final_audit.md` §3 (N20/K3), n = 2 per cell, verdict INCONCLUSIVE | SUPPORTED (direct counterexample, exploratory) |
 | C20 | Byte-space waits never return `ERR_MEM` on the blocking write path; only pbuf-queue exhaustion does | S (+ exploratory M) | `api_msg.c:1542-1553`, `tcp_out.c:316-336`; `08` K11 | VERIFIED (source) |
@@ -50,3 +50,7 @@ Paths are relative to the repository root. `R/` = `docs/tfg_alpha/results/`,
 | "32768 = largest reachable point" | largest tested | C24 |
 | "ERR_MEM on snd_buf/snd_queuelen exhaustion" | ERR_MEM on queue exhaustion only | C20 |
 | "SD = 0 at 500 ms" read as no variability | metric quantization | C5 |
+
+## Final evidence review (2026-11-30)
+
+One read-only review of the consequential claims and the changed measurement path (evidence-auditor): **PASS WITH QUALIFICATION**. No measurement-path defect that could misclassify an attempt; 114/114 mechanically valid under alpha-1; no joint-clock quantity computed. Eight MINOR wording/precision corrections were applied (C4 range and estimator disclosure, ping/metric resolution, C7 recount over all 114 traces, C17 span-ratio wording, per-run max of byte space free, "not indicated" for CPU saturation, qdisc direction, the instrument check phrased as consistency, span ratio 0.73 marked as from an INVALID exploratory attempt). No claim was reversed and no re-run was required.

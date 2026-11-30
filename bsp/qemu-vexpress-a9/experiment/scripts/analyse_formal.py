@@ -56,12 +56,19 @@ def trace_window(adir, d):
     lo = d["first_sample_tick"] + 3 * tps
     hi = d["first_sample_tick"] + 60 * tps
     rows = []
+    pre_unsent = post_unsent = 0
+    last_pre_unsent_s = 0.0
     for line in open(os.path.join(adir, "instr.trace")):
         p = line.strip().split(",")
         if len(p) == 8 and p[0].isdigit() and p[1].isdigit():
             r = [int(x) for x in p]
             if lo <= r[1] < hi:
                 rows.append(r)
+            elif r[6] > 0 and r[1] < lo:
+                pre_unsent += 1
+                last_pre_unsent_s = max(last_pre_unsent_s, (r[1] - d["first_sample_tick"]) / float(tps))
+            elif r[6] > 0:
+                post_unsent += 1
     n = len(rows)
     sb = [r[2] for r in rows]; cw = [r[3] for r in rows]; sw = [r[4] for r in rows]
     ql = [r[5] for r in rows]; un = [r[6] for r in rows]; inf = [r[7] for r in rows]
@@ -80,7 +87,9 @@ def trace_window(adir, d):
         win_snd_wnd_lt_buf_pct=100.0 * sum(1 for x in sw if x < buf) / n,
         win_inflight_mean=st.mean(inf), win_inflight_max=max(inf), win_inflight_min=min(inf),
         win_inflight_eq_buf_pct=100.0 * sum(1 for x in inf if x == buf) / n,
-        win_unsent_nonzero=sum(1 for x in un if x > 0), win_unsent_max=max(un))
+        win_unsent_nonzero=sum(1 for x in un if x > 0), win_unsent_max=max(un),
+        pre_window_unsent_nonzero=pre_unsent, post_window_unsent_nonzero=post_unsent,
+        last_pre_window_unsent_s=last_pre_unsent_s)
 
 
 def ping_probes(adir):
@@ -207,6 +216,9 @@ def build(out):
             c["guest_span_s_cellmax"] = max(r["guest_span_s"] for r in acc)
             c["win_unsent_nonzero_total"] = sum(r["win_unsent_nonzero"] for r in acc)
             c["dump_unsent_nonempty_total"] = sum(r["dump_unsent_nonempty"] for r in acc)
+            c["pre_window_unsent_total"] = sum(r["pre_window_unsent_nonzero"] for r in acc)
+            c["post_window_unsent_total"] = sum(r["post_window_unsent_nonzero"] for r in acc)
+            c["last_pre_window_unsent_s_cellmax"] = max(r["last_pre_window_unsent_s"] for r in acc)
             c["dump_nrtx_nonzero_total"] = sum(r["dump_nrtx_nonzero"] for r in acc)
             c["zero_rows_total"] = sum(r["zero_rows"] for r in acc)
             c["hostmon_ts_gaps_total"] = sum(r["hostmon_ts_gaps"] for r in acc)
@@ -384,15 +396,16 @@ def tables(cells, runs, out):
             c["ack_precision_met"], c["app_pct_runs"].replace(";", ", ")))
     L += ["", "## Sender-state summaries", "",
           "Window = guest [3,60) from the trace (20-ms samples). Whole-run = `instr_dump` accumulators (no discard).", "",
-          "| Cell | snd_buf mean (win) | snd_buf ≥4096 % (win) | queuelen max (win / whole-run) | inflight mean / max (win) | inflight = TCP_SND_BUF % (win) | cwnd min / mean (win) | cwnd < TCP_SND_BUF % (win) | snd_wnd min (win) | unsent>0 samples (win / whole-run) | nrtx>0 samples (whole-run) |",
+          "| Cell | snd_buf mean (win) | snd_buf ≥4096 % (win) | queuelen max (win / whole-run) | inflight mean / max (win) | inflight = TCP_SND_BUF % (win) | cwnd min / mean (win) | cwnd < TCP_SND_BUF % (win) | snd_wnd min (win) | unsent>0 samples (before window / window / after window; whole-run counter) | nrtx>0 samples (whole-run) |",
           "|---|---|---|---|---|---|---|---|---|---|---|"]
     for c in cells:
-        L.append("| %s | %.0f | %.2f | %d / %d | %.0f / %d | %.1f | %d / %.0f | %.2f | %d | %d / %d | %d |" % (
+        L.append("| %s | %.0f | %.2f | %d / %d | %.0f / %d | %.1f | %d / %.0f | %.2f | %d | %d / %d / %d; %d | %d |" % (
             c["cell_id"], c["win_snd_buf_mean_cellmean"], c["win_snd_buf_ge_write_pct_cellmean"], c["win_queuelen_max_cellmax"],
             c["dump_snd_queuelen_max_cellmax"], c["win_inflight_mean_cellmean"], c["win_inflight_max_cellmax"],
             c["win_inflight_eq_buf_pct_cellmean"], c["win_cwnd_min_cellmin"], c["win_cwnd_mean_cellmean"],
-            c["win_cwnd_lt_buf_pct_cellmean"], c["win_snd_wnd_min_cellmin"], c["win_unsent_nonzero_total"],
-            c["dump_unsent_nonempty_total"], c["dump_nrtx_nonzero_total"]))
+            c["win_cwnd_lt_buf_pct_cellmean"], c["win_snd_wnd_min_cellmin"], c["pre_window_unsent_total"],
+            c["win_unsent_nonzero_total"], c["post_window_unsent_total"], c["dump_unsent_nonempty_total"],
+            c["dump_nrtx_nonzero_total"]))
     L += ["", "## Host-side reference (host quantities only) and coverage diagnostics", "",
           "`TCP_SND_BUF·8/RTT` uses the median of ping probes 2–10 before the transfer (probe 1 carries ARP; the registered"
           " `measured_rtt_ms` is the 10-probe average and is listed too). Implied cycle = `TCP_SND_BUF·8 / goodput`.", "",
@@ -441,6 +454,9 @@ def main():
                          ("VALID_NORMAL", "VALID_ANOMALOUS", "INVALID", "ABORTED_PREMEASUREMENT")},
                 cells=len(cells), cells_complete=sum(1 for c in cells if c["n"] == 6),
                 unsent_pending_samples_all_windows=sum(r["win_unsent"] for r in acc),
+                unsent_nonzero_samples_before_window=sum(r["pre_window_unsent_nonzero"] for r in acc),
+                unsent_nonzero_samples_after_window=sum(r["post_window_unsent_nonzero"] for r in acc),
+                latest_unsent_before_window_s=max(r["last_pre_window_unsent_s"] for r in acc),
                 window_samples_all=sum(r["win_n"] for r in acc),
                 n8_flags=dict(trailing_bin_only=sum(r.get("n8_location") == "trailing_bin_only" for r in acc),
                               interior=sum(r.get("n8_location") == "interior" for r in acc)),

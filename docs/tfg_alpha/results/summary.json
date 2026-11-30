@@ -11,6 +11,9 @@
  "cells": 19,
  "cells_complete": 19,
  "unsent_pending_samples_all_windows": 0,
+ "unsent_nonzero_samples_before_window": 1891,
+ "unsent_nonzero_samples_after_window": 0,
+ "latest_unsent_before_window_s": 1.5,
  "window_samples_all": 324896,
  "n8_flags": {
   "trailing_bin_only": 4,
