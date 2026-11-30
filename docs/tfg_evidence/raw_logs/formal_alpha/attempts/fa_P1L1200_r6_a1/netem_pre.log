@@ -1,0 +1,4 @@
+before:
+qdisc netem 8013: root refcnt 2 limit 1000 delay 50ms
+apply/verify for 200 ms:
+qdisc netem 8013: root refcnt 2 limit 1000 delay 200ms

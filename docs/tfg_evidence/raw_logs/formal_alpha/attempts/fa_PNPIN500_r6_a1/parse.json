@@ -1,0 +1,35 @@
+{
+ "run_id": "fa_PNPIN500_r6_a1",
+ "problems": [],
+ "boot_banner_count": 1,
+ "interval_readback": [
+  "instr: interval=20ms (2 ticks)"
+ ],
+ "tier_readback": [
+  "instr: tier=full"
+ ],
+ "sampler_armed": [
+  "instr: sampler armed on fd=4 interval=20ms (2 ticks) tier=2"
+ ],
+ "guest_errors": [],
+ "guest_iperf_reports": [
+  "[I/iperf] iperfc01: 0.1300 Mbps!",
+  "[I/iperf] iperfc01: 0.1300 Mbps!",
+  "[I/iperf] iperfc01: 0.1310 Mbps!",
+  "[I/iperf] iperfc01: 0.1300 Mbps!",
+  "[I/iperf] iperfc01: 0.1300 Mbps!",
+  "[I/iperf] iperfc01: 0.1320 Mbps!",
+  "[I/iperf] iperfc01: 0.1300 Mbps!",
+  "[I/iperf] iperfc01: 0.1300 Mbps!",
+  "[I/iperf] iperfc01: 0.1300 Mbps!",
+  "[I/iperf] iperfc01: 0.1300 Mbps!",
+  "[I/iperf] iperfc01: 0.1300 Mbps!",
+  "[I/iperf] iperfc01: 0.1300 Mbps!"
+ ],
+ "disconnect_lines": [
+  "msh />[W/iperf] Disconnected, iperf server shut down!"
+ ],
+ "instr_dump_count": 2,
+ "instr_trace_rows": 3107,
+ "instr_trace_begin": "INSTR_TRACE_BEGIN run_id=fa_PNPIN500_r6_a1 written=3107 retained_from=0 stride=1"
+}

@@ -1,0 +1,2 @@
+[2026-11-30T18:53:57.506Z] == formal attempt fa_PNSTK050_r4_a1: PN-STK-050 STOCK (image STOCK) delay=50ms slot=PN-STK-050-r4 attempt=1 -> /home/vboxuser/NetworkPerfomance/docs/tfg_evidence/raw_logs/formal_alpha/attempts/fa_PNSTK050_r4_a1 ==
+[2026-11-30T18:55:16.791Z] == fa_PNSTK050_r4_a1 complete; classify with record_formal.sh ==

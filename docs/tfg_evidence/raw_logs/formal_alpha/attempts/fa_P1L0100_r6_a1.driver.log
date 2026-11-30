@@ -1,0 +1,2 @@
+[2026-11-30T19:27:08.833Z] == formal attempt fa_P1L0100_r6_a1: P1-L0-100 L0 (image L0) delay=100ms slot=P1-L0-100-r6 attempt=1 -> /home/vboxuser/NetworkPerfomance/docs/tfg_evidence/raw_logs/formal_alpha/attempts/fa_P1L0100_r6_a1 ==
+[2026-11-30T19:28:27.745Z] == fa_P1L0100_r6_a1 complete; classify with record_formal.sh ==

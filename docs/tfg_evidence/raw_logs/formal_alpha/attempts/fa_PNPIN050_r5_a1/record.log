@@ -1,0 +1,3 @@
+== recorded fa_PNPIN050_r5_a1 (PN-PIN-050, PINNED, rep 5, 50ms) -> valid=yes validity_class=VALID_NORMAL   ==
+-- appended to /home/vboxuser/NetworkPerfomance/bsp/qemu-vexpress-a9/experiment/results.csv
+-- marked COMPLETE: /home/vboxuser/NetworkPerfomance/bsp/qemu-vexpress-a9/experiment/results/fa_PNPIN050_r5_a1.complete

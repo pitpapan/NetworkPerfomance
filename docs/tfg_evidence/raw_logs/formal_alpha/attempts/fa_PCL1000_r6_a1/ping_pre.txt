@@ -1,0 +1,15 @@
+PING 192.168.10.2 (192.168.10.2) 56(84) bytes of data.
+64 bytes from 192.168.10.2: icmp_seq=1 ttl=255 time=3.91 ms
+64 bytes from 192.168.10.2: icmp_seq=2 ttl=255 time=1.06 ms
+64 bytes from 192.168.10.2: icmp_seq=3 ttl=255 time=0.762 ms
+64 bytes from 192.168.10.2: icmp_seq=4 ttl=255 time=0.513 ms
+64 bytes from 192.168.10.2: icmp_seq=5 ttl=255 time=1.37 ms
+64 bytes from 192.168.10.2: icmp_seq=6 ttl=255 time=0.891 ms
+64 bytes from 192.168.10.2: icmp_seq=7 ttl=255 time=0.841 ms
+64 bytes from 192.168.10.2: icmp_seq=8 ttl=255 time=1.12 ms
+64 bytes from 192.168.10.2: icmp_seq=9 ttl=255 time=1.13 ms
+64 bytes from 192.168.10.2: icmp_seq=10 ttl=255 time=0.801 ms
+
+--- 192.168.10.2 ping statistics ---
+10 packets transmitted, 10 received, 0% packet loss, time 4520ms
+rtt min/avg/max/mdev = 0.513/1.239/3.914/0.919 ms

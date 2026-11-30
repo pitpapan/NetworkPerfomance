@@ -1,0 +1,42 @@
+utc=2026-11-30T19:48:04.704Z
+loadavg=0.47 0.48 0.45 1/179 387916
+-- top cpu
+    PID %CPU %MEM STAT COMMAND
+ 387897 20.0  0.2 S    python3
+ 387882 10.0  0.1 Ssl+ iperf
+ 387795  6.0  1.0 Ssl+ qemu-system-arm
+  91931  2.9  9.0 Sl+  claude
+ 387600  0.5  0.1 S    run_formal.sh
+ 306761  0.2  0.0 I    kworker/1:2-events
+ 288416  0.2  0.0 I    kworker/0:3-events
+ 387794  0.2  0.1 Ss   tmux: server
+ 387375  0.2  0.0 I    kworker/u4:3-events_unbound
+  91630  0.1  6.4 Tl   claude
+     24  0.1  0.0 S    ksoftirqd/1
+-- benchmark-like processes
+78039 /usr/bin/iperf3 --server --interval 0
+387795 qemu-system-arm -M vexpress-a9 -kernel /home/vboxuser/NetworkPerfomance/bsp/qemu-vexpress-a9/experiment/images/STOCK.elf -nographic -drive file=sd.bin,format=raw,if=sd -audio none -net nic -net tap,ifname=tap0,script=no,downscript=no
+387882 iperf -s -p 5001 -i 1 -y C
+387897 python3 /home/vboxuser/NetworkPerfomance/bsp/qemu-vexpress-a9/experiment/scripts/hostmon.py 387795 387882 /home/vboxuser/NetworkPerfomance/docs/tfg_evidence/raw_logs/formal_alpha/attempts/fa_PNSTK500_r6_a1/hostmon.csv
+-- editor / agent processes
+4231 claude
+91630 claude
+91931 claude
+251084 /bin/bash -c source /home/vboxuser/.claude/shell-snapshots/snapshot-bash-1796056717359-34bj7v.sh 2>/dev/null || true && shopt -u extglob 2>/dev/null || t
+-- established tcp
+0      0          10.0.2.15:33028 160.79.104.10:443  
+0      0          10.0.2.15:33056 160.79.104.10:443  
+0      0          10.0.2.15:53774 160.79.104.10:443  
+0      0          10.0.2.15:33098 160.79.104.10:443  
+0      0      192.168.56.11:22     192.168.56.1:56706
+0      0          10.0.2.15:34992 160.79.104.10:443  
+0      0          10.0.2.15:44026  35.190.46.17:443  
+0      0          10.0.2.15:33000 160.79.104.10:443  
+0      0          10.0.2.15:33060 160.79.104.10:443  
+0      0          10.0.2.15:33096 160.79.104.10:443  
+0      0          10.0.2.15:49294  35.190.46.17:443  
+0      0          10.0.2.15:33044 160.79.104.10:443  
+0      0          10.0.2.15:33022 160.79.104.10:443  
+0      0          10.0.2.15:33074 160.79.104.10:443  
+0      0          10.0.2.15:33090 160.79.104.10:443  
+0      0      192.168.56.11:22     192.168.56.1:62326

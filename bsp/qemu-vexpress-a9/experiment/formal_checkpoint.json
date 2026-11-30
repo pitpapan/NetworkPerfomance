@@ -1,11 +1,11 @@
 {
- "updated_utc": "2026-11-30T18:26:53Z",
+ "updated_utc": "2026-11-30T19:50:40Z",
  "slots_total": 114,
- "filled": 57,
- "pending": 57,
+ "filled": 114,
+ "pending": 0,
  "needs_replacement": [],
  "exhausted": [],
- "attempts": 57,
+ "attempts": 114,
  "invalid": [],
  "anomalous": [
   {
@@ -47,29 +47,69 @@
   {
    "run_id": "fa_PCL1000_r3_a1",
    "reason": "N8 per-interval gate (collapse pattern, retained not excluded): per_interval_collapse: 5 of 13 5s-bins below 80% of the run median 31926803 bit/s after the 3s d"
+  },
+  {
+   "run_id": "fa_PCL1000_r4_a1",
+   "reason": "N8 per-interval gate (collapse pattern, retained not excluded): per_interval_collapse: 3 of 12 5s-bins below 80% of the run median 29935676 bit/s after the 3s d"
+  },
+  {
+   "run_id": "fa_P1L0500_r4_a1",
+   "reason": "N8 per-interval gate (collapse pattern, retained not excluded): per_interval_collapse: 1 of 13 5s-bins below 80% of the run median 131136 bit/s after the 3s dis"
+  },
+  {
+   "run_id": "fa_PCL0000_r4_a1",
+   "reason": "N8 per-interval gate (collapse pattern, retained not excluded): per_interval_collapse: 2 of 12 5s-bins below 80% of the run median 30580038 bit/s after the 3s d"
+  },
+  {
+   "run_id": "fa_PCL2000_r4_a1",
+   "reason": "N8 per-interval gate (collapse pattern, retained not excluded): per_interval_collapse: 4 of 12 5s-bins below 80% of the run median 34129040 bit/s after the 3s d"
+  },
+  {
+   "run_id": "fa_PCL2000_r5_a1",
+   "reason": "N8 per-interval gate (collapse pattern, retained not excluded): per_interval_collapse: 1 of 12 5s-bins below 80% of the run median 26511420 bit/s after the 3s d"
+  },
+  {
+   "run_id": "fa_P1L2500_r5_a1",
+   "reason": "N8 per-interval gate (collapse pattern, retained not excluded): per_interval_collapse: 1 of 12 5s-bins below 80% of the run median 524288 bit/s after the 3s dis"
+  },
+  {
+   "run_id": "fa_PCL1000_r5_a1",
+   "reason": "N8 per-interval gate (collapse pattern, retained not excluded): per_interval_collapse: 1 of 12 5s-bins below 80% of the run median 30936041 bit/s after the 3s d"
+  },
+  {
+   "run_id": "fa_PCL0000_r5_a1",
+   "reason": "N8 per-interval gate (collapse pattern, retained not excluded): per_interval_collapse: 1 of 12 5s-bins below 80% of the run median 33080236 bit/s after the 3s d"
+  },
+  {
+   "run_id": "fa_PCL1000_r6_a1",
+   "reason": "N8 per-interval gate (collapse pattern, retained not excluded): per_interval_collapse: 2 of 13 5s-bins below 80% of the run median 33423360 bit/s after the 3s d"
+  },
+  {
+   "run_id": "fa_PCL2000_r6_a1",
+   "reason": "N8 per-interval gate (collapse pattern, retained not excluded): per_interval_collapse: 3 of 13 5s-bins below 80% of the run median 27898675 bit/s after the 3s d"
   }
  ],
  "aborted": [],
  "per_cell": {
-  "P1-L0-050": "3/6 filled",
-  "P1-L0-100": "3/6 filled",
-  "P1-L0-200": "3/6 filled",
-  "P1-L0-500": "3/6 filled",
-  "P1-L1-050": "3/6 filled",
-  "P1-L1-100": "3/6 filled",
-  "P1-L1-200": "3/6 filled",
-  "P1-L1-500": "3/6 filled",
-  "P1-L2-050": "3/6 filled",
-  "P1-L2-100": "3/6 filled",
-  "P1-L2-200": "3/6 filled",
-  "P1-L2-500": "3/6 filled",
-  "PC-L0-000": "3/6 filled",
-  "PC-L1-000": "3/6 filled",
-  "PC-L2-000": "3/6 filled",
-  "PN-PIN-050": "3/6 filled",
-  "PN-PIN-500": "3/6 filled",
-  "PN-STK-050": "3/6 filled",
-  "PN-STK-500": "3/6 filled"
+  "P1-L0-050": "6/6 filled",
+  "P1-L0-100": "6/6 filled",
+  "P1-L0-200": "6/6 filled",
+  "P1-L0-500": "6/6 filled",
+  "P1-L1-050": "6/6 filled",
+  "P1-L1-100": "6/6 filled",
+  "P1-L1-200": "6/6 filled",
+  "P1-L1-500": "6/6 filled",
+  "P1-L2-050": "6/6 filled",
+  "P1-L2-100": "6/6 filled",
+  "P1-L2-200": "6/6 filled",
+  "P1-L2-500": "6/6 filled",
+  "PC-L0-000": "6/6 filled",
+  "PC-L1-000": "6/6 filled",
+  "PC-L2-000": "6/6 filled",
+  "PN-PIN-050": "6/6 filled",
+  "PN-PIN-500": "6/6 filled",
+  "PN-STK-050": "6/6 filled",
+  "PN-STK-500": "6/6 filled"
  },
  "halted": null
 }

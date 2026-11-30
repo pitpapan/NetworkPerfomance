@@ -1,0 +1,8 @@
+run_id=fa_PCL1000_r5_a1
+recorded_utc=20261130T190912Z
+valid=yes
+validity_class=VALID_ANOMALOUS
+protocol_version=alpha-1
+instr_json=/home/vboxuser/NetworkPerfomance/docs/tfg_evidence/raw_logs/formal_alpha/attempts/fa_PCL1000_r5_a1/instr_dump.json
+host_csv=/home/vboxuser/NetworkPerfomance/docs/tfg_evidence/raw_logs/formal_alpha/attempts/fa_PCL1000_r5_a1/host_iperf.csv
+trace=/home/vboxuser/NetworkPerfomance/docs/tfg_evidence/raw_logs/formal_alpha/attempts/fa_PCL1000_r5_a1/instr.trace

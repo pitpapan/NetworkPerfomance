@@ -1,0 +1,3 @@
+qdisc netem 800c: root refcnt 2 limit 1000 delay 500ms
+ Sent 648512 bytes 11982 pkt (dropped 0, overlimits 0 requeues 0) 
+ backlog 0b 0p requeues 0

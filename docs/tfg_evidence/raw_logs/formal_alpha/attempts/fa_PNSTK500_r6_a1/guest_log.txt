@@ -1,0 +1,16 @@
+instr: accumulators reset, run_id=fa_PNSTK500_r6_a1
+msh />[I/iperf] Connect to iperf server successful!
+instr: sampler armed on fd=4 interval=20ms (2 ticks) tier=2
+[I/iperf] iperfc01: 0.1300 Mbps!
+[I/iperf] iperfc01: 0.1310 Mbps!
+[I/iperf] iperfc01: 0.1300 Mbps!
+[I/iperf] iperfc01: 0.1300 Mbps!
+[I/iperf] iperfc01: 0.1310 Mbps!
+[I/iperf] iperfc01: 0.1310 Mbps!
+[I/iperf] iperfc01: 0.1300 Mbps!
+[I/iperf] iperfc01: 0.1300 Mbps!
+[I/iperf] iperfc01: 0.1310 Mbps!
+[I/iperf] iperfc01: 0.1300 Mbps!
+[I/iperf] iperfc01: 0.1300 Mbps!
+[I/iperf] iperfc01: 0.1370 Mbps!
+msh />[W/iperf] Disconnected, iperf server shut down!
