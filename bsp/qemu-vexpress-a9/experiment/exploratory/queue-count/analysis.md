@@ -144,3 +144,10 @@ A3 sender as application-limited. `11` N20 is now observed, not only source-deri
    non-essential host processes) stopped, then rerun the same analysis.
 3. Propose a validation study. Under the registered rule this needs a GO, which this
    pilot did not reach.
+
+## Later supplementary work (does not change this verdict)
+
+A separately pre-registered supplement (`supplementary_4096/`, 2026-11-30) ran one
+Q = 44 and one Q = 88 attempt at 4096 B with the VS Code server stopped. Both attempts
+are INVALID under the unchanged gate, so its Q comparison is not evaluable. This file's
+verdict and data are unchanged; see `supplementary_4096/analysis.md`.

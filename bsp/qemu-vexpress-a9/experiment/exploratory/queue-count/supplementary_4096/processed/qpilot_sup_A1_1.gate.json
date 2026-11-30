@@ -1,0 +1,291 @@
+{
+ "run_id": "qpilot_sup_A1_1",
+ "kind": "attempt",
+ "image": "A1",
+ "outcome": "COMPLETED",
+ "guest_span_s": 60.6,
+ "window": {
+  "discard_s": 3.0,
+  "duration_s": 60.0,
+  "first_sample_tick": 962,
+  "instr_dump_sample_count": 3003,
+  "run_id": "qpilot_sup_A1_1",
+  "tick_per_second": 100,
+  "trace_complete": true,
+  "trace_rows_read": 3003,
+  "whole_run_from_instr_dump": {
+   "counts": {
+    "ack_pending": 2720,
+    "app_limited": 267,
+    "unsent_pending": 16
+   },
+   "n": 3003
+  },
+  "whole_run_from_trace": {
+   "counts": {
+    "ack_pending": 2720,
+    "app_limited": 267,
+    "unsent_pending": 16
+   },
+   "fraction_pct": {
+    "ack_pending": 90.57609057609058,
+    "app_limited": 8.89110889110889,
+    "unsent_pending": 0.5328005328005329
+   },
+   "n": 3003
+  },
+  "windowed": {
+   "counts": {
+    "ack_pending": 2569,
+    "app_limited": 253,
+    "unsent_pending": 0
+   },
+   "fraction_pct": {
+    "ack_pending": 91.0347271438696,
+    "app_limited": 8.965272856130404,
+    "unsent_pending": 0.0
+   },
+   "n": 2822
+  }
+ },
+ "host_duration_s": 82.7,
+ "n8": {
+  "verdict": "INVALID",
+  "reason": "per_interval_collapse: 5 of 16 5s-bins below 80% of the run median 2246944 bit/s after the 3s discard window (allowed 0); worst bin at t=48s = 1299948 bit/s = 57.9% of median; bin_start_seconds=[43, 48, 53, 58, 63]"
+ },
+ "qdisc_delta": {
+  "bytes": 445330,
+  "pkt": 8247,
+  "dropped": 0,
+  "overlimits": 0
+ },
+ "validity_class": "INVALID",
+ "invalid_reasons": [
+  "timing_drift_le_0.5pct: sample_count=3003 expected=3031"
+ ],
+ "anomalies": [
+  "N8_interval_gate: collapse pattern (retained, anomalous): per_interval_collapse: 5 of 16 5s-bins below 80% of the run median 2246944 bit/s after the 3s discard window (allowed 0); worst bin at t=48s = 1299948 bit/s = 57.9% of median; bin_start_seconds=[43, 48, 53, 58, 63]"
+ ],
+ "checks": [
+  {
+   "name": "image_sha256_matches_build_record",
+   "ok": true,
+   "detail": "meta=3b65d369052dc8e56d0d0201dc7df55a6ed07ee7a1f0f57843ff24591915dca3 build=3b65d369052dc8e56d0d0201dc7df55a6ed07ee7a1f0f57843ff24591915dca3"
+  },
+  {
+   "name": "boot_banner_matches_cell",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "diag_selftest_pass_and_host_reverified",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "instr_dump_present",
+   "ok": true,
+   "detail": "instr_dump.json missing/malformed"
+  },
+  {
+   "name": "run_id_match_instr_dump",
+   "ok": true,
+   "detail": "qpilot_sup_A1_1"
+  },
+  {
+   "name": "instr_sample_count_nonzero",
+   "ok": true,
+   "detail": "3003"
+  },
+  {
+   "name": "bounds_snd_queuelen_max_le_limit",
+   "ok": true,
+   "detail": "31 > 44"
+  },
+  {
+   "name": "bounds_inflight_le_snd_wnd",
+   "ok": true,
+   "detail": "32768 > 65535"
+  },
+  {
+   "name": "stale_count_zero",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "name": "sampling_interval_is_protocol",
+   "ok": true,
+   "detail": "interval_ms=20 tier=2"
+  },
+  {
+   "name": "timing_drift_le_0.5pct",
+   "ok": false,
+   "detail": "sample_count=3003 expected=3031"
+  },
+  {
+   "name": "gap_max_le_2x_interval",
+   "ok": true,
+   "detail": "gap_max_ticks=4"
+  },
+  {
+   "name": "N19_guest_span_ge_59s",
+   "ok": true,
+   "detail": "span=60.60 s"
+  },
+  {
+   "name": "formal_mech_sum_eq_sample_count",
+   "ok": true,
+   "detail": "3003 != 3003"
+  },
+  {
+   "name": "instr_cfg_matches_cell",
+   "ok": true,
+   "detail": "{\"TCP_MSS\": 1460, \"TCP_SND_BUF\": 32768, \"TCP_SND_QUEUELEN\": 44, \"MEMP_NUM_TCP_SEG\": 96, \"TCP_WND\": 2048, \"TCP_OVERSIZE\": 1460, \"TCP_SNDLOWAT\": 16384, \"TCP_SNDQUEUELOWAT\": 22, \"LWIP_WND_SCALE\": 0}"
+  },
+  {
+   "name": "detach_stops_sampler",
+   "ok": true,
+   "detail": "after=3003 before=3003"
+  },
+  {
+   "name": "trace_windowing_ok",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "trace_complete",
+   "ok": true,
+   "detail": "rows=3003 sample_count=3003"
+  },
+  {
+   "name": "window_nonempty",
+   "ok": true,
+   "detail": "no samples in [3,60) s"
+  },
+  {
+   "name": "run_id_match_trace",
+   "ok": true,
+   "detail": "INSTR_TRACE_BEGIN run_id=qpilot_sup_A1_1 written=3003 retained_from=0 stride=1"
+  },
+  {
+   "name": "qdiag_dump_present",
+   "ok": true,
+   "detail": "qdiag_dump.json missing/malformed"
+  },
+  {
+   "name": "qdiag_run_id_match",
+   "ok": true,
+   "detail": "qpilot_sup_A1_1"
+  },
+  {
+   "name": "qdiag_image_match",
+   "ok": true,
+   "detail": "A1/4096/44"
+  },
+  {
+   "name": "tcp_nodelay_setsockopt_ok",
+   "ok": true,
+   "detail": "ret=0 noted=1"
+  },
+  {
+   "name": "tcp_nodelay_flag_on_every_sample",
+   "ok": true,
+   "detail": "3003 of 3003"
+  },
+  {
+   "name": "actual_write_size_is_cell",
+   "ok": true,
+   "detail": "count=5213 min=4096 max=4096"
+  },
+  {
+   "name": "qdiag_samples_eq_instr_samples",
+   "ok": true,
+   "detail": "3003 vs 3003"
+  },
+  {
+   "name": "qdiag_ring_aligned",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "name": "qdiag_classes_exhaustive",
+   "ok": true,
+   "detail": "3003 vs 3003"
+  },
+  {
+   "name": "qdiag_trace_joins_instr_trace",
+   "ok": true,
+   "detail": "rows 3003 vs 3003"
+  },
+  {
+   "name": "single_host_connection",
+   "ok": true,
+   "detail": "conns=['49153'] summaries=['49153']"
+  },
+  {
+   "name": "no_orphan_short_rows",
+   "ok": true,
+   "detail": "{}"
+  },
+  {
+   "name": "host_duration_ge_59s",
+   "ok": true,
+   "detail": "82.7 s"
+  },
+  {
+   "name": "duration_reached_flag",
+   "ok": true,
+   "detail": "1"
+  },
+  {
+   "name": "N8_interval_gate",
+   "ok": false,
+   "detail": "collapse pattern (retained, anomalous): per_interval_collapse: 5 of 16 5s-bins below 80% of the run median 2246944 bit/s after the 3s discard window (allowed 0); worst bin at t=48s = 1299948 bit/s = 57.9% of median; bin_start_seconds=[43, 48, 53, 58, 63]"
+  },
+  {
+   "name": "netem_delay_qdisc_pre",
+   "ok": true,
+   "detail": "qdisc netem 8001: root refcnt 2 limit 1000 delay 100ms"
+  },
+  {
+   "name": "netem_delay_qdisc_post",
+   "ok": true,
+   "detail": "qdisc netem 8001: root refcnt 2 limit 1000 delay 100ms"
+  },
+  {
+   "name": "qdisc_no_drops",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "name": "qdisc_no_overlimits",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "name": "netem_post_verified",
+   "ok": true,
+   "detail": "netem_post.log"
+  },
+  {
+   "name": "no_guest_error_lines",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "sampler_armed_once",
+   "ok": true,
+   "detail": "['instr: sampler armed on fd=4 interval=20ms (2 ticks) tier=2']"
+  },
+  {
+   "name": "nodelay_line_ret0",
+   "ok": true,
+   "detail": "['qpilot: setsockopt(IPPROTO_TCP,TCP_NODELAY,1) ret=0 write_bytes=4096']"
+  },
+  {
+   "name": "host_iperf_stderr_empty",
+   "ok": true,
+   "detail": ""
+  }
+ ]
+}

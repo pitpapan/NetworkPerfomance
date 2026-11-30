@@ -1,0 +1,37 @@
+utc=2026-11-30T00:53:08.318Z
+loadavg=0.54 0.32 0.19 1/172 84472
+-- top cpu
+    PID %CPU %MEM COMMAND
+  84473  100  0.1 ps
+  84453 45.4  0.2 python3
+  83863 29.6  8.3 claude
+  84319 18.7  1.0 qemu-system-arm
+  84436  7.6  0.1 iperf
+  84145  1.4  0.1 run_attempt.sh
+  84318  1.1  0.1 tmux: server
+  83852  0.9  0.1 sshd
+  83749  0.8  0.0 kworker/0:2-events
+-- other benchmark processes
+78039 /usr/bin/iperf3 --server --interval 0
+84319 qemu-system-arm -M vexpress-a9 -kernel /home/vboxuser/NetworkPerfomance/bsp/qemu-vexpress-a9/experiment/exploratory/queue-count/images/A1.elf -nographic -drive file=sd.bin,format=raw,if=sd -audio none -net nic -net tap,ifname=tap0,script=no,downscript=no
+84435 bash -c stdbuf -oL iperf -s -p 5001 -i 1 -y C > '/home/vboxuser/NetworkPerfomance/docs/tfg_evidence/raw_logs/queue_count_pilot/attempts/qpilot_sup_A1_1/host_iperf.csv' 2> '/home/vboxuser/NetworkPerfomance/docs/tfg_evidence/raw_logs/queue_count_pilot/attempts/qpilot_sup_A1_1/host_iperf.stderr'
+84436 iperf -s -p 5001 -i 1 -y C
+84453 python3 /home/vboxuser/NetworkPerfomance/bsp/qemu-vexpress-a9/experiment/scripts/hostmon.py 84319 84436 /home/vboxuser/NetworkPerfomance/docs/tfg_evidence/raw_logs/queue_count_pilot/attempts/qpilot_sup_A1_1/hostmon.csv
+-- established tcp
+0      0          10.0.2.15:40860 160.79.104.10:443  
+0      0          10.0.2.15:60004 160.79.104.10:443  
+0      0          10.0.2.15:40836 160.79.104.10:443  
+0      0          10.0.2.15:40874 160.79.104.10:443  
+0      0          10.0.2.15:40896 160.79.104.10:443  
+0      0          10.0.2.15:40814 160.79.104.10:443  
+0      0          10.0.2.15:40842 160.79.104.10:443  
+0      0          10.0.2.15:40884 160.79.104.10:443  
+0      0          10.0.2.15:40816 160.79.104.10:443  
+0      0          10.0.2.15:40824 160.79.104.10:443  
+0      0          10.0.2.15:40852 160.79.104.10:443  
+0      0          10.0.2.15:58502 34.149.66.165:443  
+0      116    192.168.56.11:22     192.168.56.1:57097
+0      0          10.0.2.15:40850 160.79.104.10:443  
+0      0          10.0.2.15:34748  35.190.46.17:443  
+0      0          10.0.2.15:40808 160.79.104.10:443  
+0      0          10.0.2.15:40810 160.79.104.10:443  

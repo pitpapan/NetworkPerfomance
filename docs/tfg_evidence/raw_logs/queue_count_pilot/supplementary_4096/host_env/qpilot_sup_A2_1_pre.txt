@@ -1,0 +1,140 @@
+run_id=qpilot_sup_A2_1
+when=pre
+utc=2026-11-30T00:54:49.708Z
+boot_id=01ce66ac-b0cc-41c3-a242-3b7c496eed1a
+uptime_s=58703.30
+loadavg=1.62 0.78 0.37 2/159 85873
+git_head=d94e968203532bed6d552aca9c51d1a3ebc4d52f
+git_dirty=0
+vscode_server_process_count=0
+-- vscode-server processes
+none
+-- claude processes (pid ppid stat etimes args)
+   4231     934 Tl     47003 claude
+  83863   83853 Sl+      206 claude --resume 4e0cf1d9-1fce-4e14-bd65-b1edf0fae46d
+-- package/build activity
+none
+-- tap0 qdisc
+qdisc netem 8001: root refcnt 2 limit 1000 delay 100ms
+-- logged-in sessions
+vboxuser tty1         2026-10-17 22:28
+vboxuser pts/0        2026-11-30 00:51 (192.168.56.1)
+-- all processes (by CPU)
+    PID    PPID ELAPSED STAT %CPU   RSS COMMAND         COMMAND
+  83863   83853     206 Rl+  26.6 364120 claude         claude --resume 4e0cf1d9-1fce-4e14-bd65-b1edf0fae46d
+  85863   85861       0 S     7.1  3788 host_env_snapsh /bin/bash experiment/exploratory/queue-count/supplementary_4096/host_env_snapshot.sh qpilot_sup_A2_1 pre
+  85317       2      40 I     2.1     0 kworker/0:0-eve [kworker/0:0-events]
+  83852   83771     214 S     1.4  7200 sshd            sshd: vboxuser@pts/0
+  83749       2     367 I     1.0     0 kworker/0:2-eve [kworker/0:2-events]
+  83661       2     893 I     0.5     0 kworker/1:0-eve [kworker/1:0-events]
+  83621       2    1218 I     0.3     0 kworker/0:1-eve [kworker/0:1-events]
+  83548       2    1604 I     0.2     0 kworker/1:2-eve [kworker/1:2-events]
+  84064       2     136 I     0.2     0 kworker/u4:3-ev [kworker/u4:3-events_unbound]
+     24       2   58701 S     0.2     0 ksoftirqd/1     [ksoftirqd/1]
+   4231     934   47003 Tl    0.1 274240 claude         claude
+  78081       1    6266 Ssl   0.0 47240 fwupd           /usr/libexec/fwupd/fwupd
+  83480       2    1915 I     0.0     0 kworker/u4:0-ev [kworker/u4:0-events_unbound]
+     17       2   58701 I     0.0     0 rcu_preempt     [rcu_preempt]
+     16       2   58701 S     0.0     0 ksoftirqd/0     [ksoftirqd/0]
+     35       2   58701 S     0.0     0 kcompactd0      [kcompactd0]
+  78808       2    5335 I     0.0     0 kworker/u4:2-ev [kworker/u4:2-events_unbound]
+  78059       1    6266 SLsl  0.0 27200 multipathd      /sbin/multipathd -d -s
+  83771   78067     222 Ss    0.0 10696 sshd            sshd: vboxuser [priv]
+    236       2   58681 S     0.0     0 jbd2/sda2-8     [jbd2/sda2-8]
+  83723       2     624 I     0.0     0 kworker/u4:1-wr [kworker/u4:1-writeback]
+      1       0   58701 Ss    0.0 13560 systemd         /usr/lib/systemd/systemd --system --deserialize=69 splash noprompt noshell automatic-ubiquity
+  83853   83852     214 Ss    0.0  5676 bash            -bash
+  78072       1    6266 S<s   0.0 15468 systemd-journal /usr/lib/systemd/systemd-journald
+  78092       1    6266 Ssl   0.0  9388 upowerd         /usr/libexec/upowerd
+  83753       2     336 I<    0.0     0 kworker/0:1H-kb [kworker/0:1H-kblockd]
+  82915       2    3277 I     0.0     0 kworker/u4:4-ev [kworker/u4:4-events_power_efficient]
+     52       2   58699 S     0.0     0 kswapd0         [kswapd0]
+  78074       1    6266 Ss    0.0 13360 systemd-resolve /usr/lib/systemd/systemd-resolved
+  78082       1    6266 Ssl   0.0  8200 polkitd         /usr/lib/polkit-1/polkitd --no-debug
+  78110       1    6266 Ss    0.0  9832 systemd-network /usr/lib/systemd/systemd-networkd
+     23       2   58701 S     0.0     0 migration/1     [migration/1]
+  78078       1    6266 Ssl   0.0 13612 udisksd         /usr/libexec/udisks2/udisksd
+  83483       2    1895 I<    0.0     0 kworker/1:0H-kb [kworker/1:0H-kblockd]
+    586       1   58672 Ss    0.0  5888 dbus-daemon     @dbus-daemon --system --address=systemd: --nofork --nopidfile --systemd-activation --syslog-only
+  83750       2     364 I<    0.0     0 kworker/1:1H-kb [kworker/1:1H-kblockd]
+  78094       1    6266 Ss    0.0  7772 systemd-udevd   /usr/lib/systemd/systemd-udevd
+    606       1   58671 Ss    0.0 10132 systemd-logind  /usr/lib/systemd/systemd-logind
+  78111       1    6266 Ssl   0.0  5628 rsyslogd        /usr/sbin/rsyslogd -n -iNONE
+  78077       1    6266 Ssl   0.0  7976 systemd-timesyn /usr/lib/systemd/systemd-timesyncd
+     18       2   58701 S     0.0     0 migration/0     [migration/0]
+  78127       1    6266 Ssl   0.0 13136 ModemManager    /usr/sbin/ModemManager
+    922       1   58576 Ss    0.0 11572 systemd         /usr/lib/systemd/systemd --user --deserialize=12
+    659       1   58669 Ssl   0.0 23188 unattended-upgr /usr/bin/python3 /usr/share/unattended-upgrades/unattended-upgrade-shutdown --wait-for-signal
+    827       2   58662 I<    0.0     0 kworker/0:2H-kb [kworker/0:2H-kblockd]
+  78067       1    6266 Ss    0.0  8360 sshd            sshd: /usr/sbin/sshd -D [listener] 0 of 10-100 startups
+  78037       1    6267 Ss    0.0  2936 cron            /usr/sbin/cron -f -P
+    934     702   58575 S+    0.0  5876 bash            -bash
+  24949     922   43946 Ss    0.0  5144 dbus-daemon     /usr/bin/dbus-daemon --session --address=systemd: --nofork --nopidfile --systemd-activation --syslog-only
+    702       1   58665 Ss    0.0  4856 login           /bin/login -p --
+      2       0   58701 S     0.0     0 kthreadd        [kthreadd]
+     30       2   58701 S     0.0     0 khungtaskd      [khungtaskd]
+     57       2   58699 S     0.0     0 scsi_eh_0       [scsi_eh_0]
+     27       2   58701 S     0.0     0 kdevtmpfs       [kdevtmpfs]
+     12       2   58701 I<    0.0     0 kworker/R-mm_pe [kworker/R-mm_pe]
+     59       2   58699 S     0.0     0 scsi_eh_1       [scsi_eh_1]
+     38       2   58701 SN    0.0     0 khugepaged      [khugepaged]
+     64       2   58697 I<    0.0     0 kworker/R-mld   [kworker/R-mld]
+     40       2   58701 I<    0.0     0 kworker/R-kbloc [kworker/R-kbloc]
+    157       2   58694 S     0.0     0 scsi_eh_2       [scsi_eh_2]
+     29       2   58701 S     0.0     0 kauditd         [kauditd]
+      3       2   58701 S     0.0     0 pool_workqueue_ [pool_workqueue_release]
+      4       2   58701 I<    0.0     0 kworker/R-rcu_g [kworker/R-rcu_g]
+      5       2   58701 I<    0.0     0 kworker/R-rcu_p [kworker/R-rcu_p]
+      6       2   58701 I<    0.0     0 kworker/R-slub_ [kworker/R-slub_]
+      7       2   58701 I<    0.0     0 kworker/R-netns [kworker/R-netns]
+     13       2   58701 I     0.0     0 rcu_tasks_kthre [rcu_tasks_kthread]
+     14       2   58701 I     0.0     0 rcu_tasks_rude_ [rcu_tasks_rude_kthread]
+     15       2   58701 I     0.0     0 rcu_tasks_trace [rcu_tasks_trace_kthread]
+     19       2   58701 S     0.0     0 idle_inject/0   [idle_inject/0]
+     20       2   58701 S     0.0     0 cpuhp/0         [cpuhp/0]
+     21       2   58701 S     0.0     0 cpuhp/1         [cpuhp/1]
+     22       2   58701 S     0.0     0 idle_inject/1   [idle_inject/1]
+     28       2   58701 I<    0.0     0 kworker/R-inet_ [kworker/R-inet_]
+     32       2   58701 S     0.0     0 oom_reaper      [oom_reaper]
+     34       2   58701 I<    0.0     0 kworker/R-write [kworker/R-write]
+     36       2   58701 SN    0.0     0 ksmd            [ksmd]
+     39       2   58701 I<    0.0     0 kworker/R-kinte [kworker/R-kinte]
+     41       2   58701 I<    0.0     0 kworker/R-blkcg [kworker/R-blkcg]
+     42       2   58701 S     0.0     0 irq/9-acpi      [irq/9-acpi]
+     43       2   58700 I<    0.0     0 kworker/R-tpm_d [kworker/R-tpm_d]
+     44       2   58700 I<    0.0     0 kworker/R-ata_s [kworker/R-ata_s]
+     45       2   58700 I<    0.0     0 kworker/R-md    [kworker/R-md]
+     46       2   58700 I<    0.0     0 kworker/R-md_bi [kworker/R-md_bi]
+     47       2   58700 I<    0.0     0 kworker/R-edac- [kworker/R-edac-]
+     48       2   58700 I<    0.0     0 kworker/R-devfr [kworker/R-devfr]
+     49       2   58700 S     0.0     0 watchdogd       [watchdogd]
+     50       2   58700 I<    0.0     0 kworker/R-quota [kworker/R-quota]
+     53       2   58699 S     0.0     0 ecryptfs-kthrea [ecryptfs-kthread]
+     54       2   58699 I<    0.0     0 kworker/R-kthro [kworker/R-kthro]
+     55       2   58699 I<    0.0     0 kworker/R-acpi_ [kworker/R-acpi_]
+     58       2   58699 I<    0.0     0 kworker/R-scsi_ [kworker/R-scsi_]
+     60       2   58699 I<    0.0     0 kworker/R-scsi_ [kworker/R-scsi_]
+     65       2   58697 I<    0.0     0 kworker/R-ipv6_ [kworker/R-ipv6_]
+     72       2   58696 I<    0.0     0 kworker/R-kstrp [kworker/R-kstrp]
+     74       2   58696 I<    0.0     0 kworker/u5:0    [kworker/u5:0]
+     79       2   58696 I<    0.0     0 kworker/R-crypt [kworker/R-crypt]
+     90       2   58696 I<    0.0     0 kworker/R-charg [kworker/R-charg]
+    158       2   58694 I<    0.0     0 kworker/R-scsi_ [kworker/R-scsi_]
+    189       2   58688 I<    0.0     0 kworker/R-raid5 [kworker/R-raid5]
+    237       2   58681 I<    0.0     0 kworker/R-ext4- [kworker/R-ext4-]
+    326       2   58679 I<    0.0     0 kworker/R-kmpat [kworker/R-kmpat]
+    327       2   58679 I<    0.0     0 kworker/R-kmpat [kworker/R-kmpat]
+    591       2   58672 I<    0.0     0 kworker/R-cfg80 [kworker/R-cfg80]
+    764       2   58663 S     0.0     0 irq/18-vmwgfx   [irq/18-vmwgfx]
+    767       2   58663 I<    0.0     0 kworker/R-ttm   [kworker/R-ttm]
+    923     922   58576 S     0.0  3588 (sd-pam)        (sd-pam)
+    976       2   58574 I<    0.0     0 kworker/R-tls-s [kworker/R-tls-s]
+  78028       2    6267 S     0.0     0 psimon          [psimon]
+  78039       1    6267 Ss    0.0  3696 iperf3          /usr/bin/iperf3 --server --interval 0
+  78109       2    6266 S     0.0     0 psimon          [psimon]
+  84065       2     136 I     0.0     0 kworker/u4:5-ev [kworker/u4:5-events_power_efficient]
+  85208       2      51 I     0.0     0 kworker/1:1-eve [kworker/1:1-events]
+  85355       2      36 I     0.0     0 kworker/0:3-cgw [kworker/0:3-cgwb_release]
+  85861   83863       0 Ss    0.0  3844 bash            /bin/bash -c source /home/vboxuser/.claude/shell-snapshots/snapshot-bash-1795999939932-jzmsxu.sh 2>/dev/null || true && shopt -u extglob 2>/dev/null || true && { \b
+  85893   85863       0 R     0.0  4352 ps              ps -eo pid,ppid,etimes,stat,pcpu,rss,comm,args --sort=-pcpu
+  85894   85863       0 S     0.0  2000 cut             cut -c1-220

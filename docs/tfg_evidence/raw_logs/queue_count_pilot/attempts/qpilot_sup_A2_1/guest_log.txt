@@ -1,0 +1,17 @@
+instr: accumulators reset, run_id=qpilot_sup_A2_1
+msh />[I/iperf] Connect to iperf server successful!
+instr: sampler armed on fd=4 interval=20ms (2 ticks) tier=2
+qpilot: setsockopt(IPPROTO_TCP,TCP_NODELAY,1) ret=0 write_bytes=4096
+[I/iperf] iperfc01: 2.4510 Mbps!
+[I/iperf] iperfc01: 2.5290 Mbps!
+[I/iperf] iperfc01: 2.5250 Mbps!
+[I/iperf] iperfc01: 2.5550 Mbps!
+[I/iperf] iperfc01: 2.5440 Mbps!
+[I/iperf] iperfc01: 2.5620 Mbps!
+[I/iperf] iperfc01: 2.5210 Mbps!
+[I/iperf] iperfc01: 2.5440 Mbps!
+[I/iperf] iperfc01: 2.5030 Mbps!
+[I/iperf] iperfc01: 2.5400 Mbps!
+[I/iperf] iperfc01: 2.5580 Mbps!
+[I/iperf] iperfc01: 2.5360 Mbps!
+msh />[W/iperf] Disconnected, iperf server shut down!

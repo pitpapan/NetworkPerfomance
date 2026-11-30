@@ -18,6 +18,7 @@ EXPLORATORY, not part of the formal Phase 1 protocol. Read `protocol.md` first
 | `patches/` | tracked patches for the gitignored `packages/netutils-latest/iperf/iperf.c` |
 | `images/` | built ELFs (gitignored); hashes are in the build records |
 | `scripts/` | everything below |
+| `supplementary_4096/` | separate, later supplement (2 attempts, 4096 B, Q = 44 vs 88, VS Code stopped): own pre-registration, schedule, results and analysis; does not change the pilot verdict |
 | `../../../applications/qpilot/`, `../../../../../components/net/lwip/port/qpilot_hooks.h` | firmware-side diagnostics (gated) |
 | `docs/tfg_evidence/raw_logs/queue_count_pilot/` | raw evidence: `builds/<id>/`, `boot_checks/`, `attempts/<run_id>/`, gate-off identity record |
 

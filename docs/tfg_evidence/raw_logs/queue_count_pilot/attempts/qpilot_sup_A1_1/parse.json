@@ -1,0 +1,33 @@
+{
+ "run_id": "qpilot_sup_A1_1",
+ "problems": [],
+ "banner_instr": "INSTR_CFG TCP_MSS=1460 TCP_SND_BUF=32768 TCP_SND_QUEUELEN=44 MEMP_NUM_TCP_SEG=96 TCP_WND=2048 TCP_OVERSIZE=1460 TCP_SNDLOWAT=16384 TCP_SNDQUEUELOWAT=22 LWIP_WND_SCALE=0",
+ "banner_qpilot": "QPILOT_CFG image=A1 diag=1 write_bytes=4096 instr_app_write_bytes=4096 TCP_SND_BUF=32768 TCP_SND_QUEUELEN=44 MEMP_NUM_TCP_SEG=96 TCP_MSS=1460 TCP_WND=2048 nodelay_requested=1 ring_slots=8192",
+ "selftest_result": "QPD_SELFTEST_RESULT PASS checks=56 failed=0 image=A1",
+ "sampler_armed": [
+  "instr: sampler armed on fd=4 interval=20ms (2 ticks) tier=2"
+ ],
+ "nodelay_lines": [
+  "qpilot: setsockopt(IPPROTO_TCP,TCP_NODELAY,1) ret=0 write_bytes=4096"
+ ],
+ "guest_errors": [],
+ "guest_iperf_reports": [
+  "[I/iperf] iperfc01: 2.3680 Mbps!",
+  "[I/iperf] iperfc01: 2.5080 Mbps!",
+  "[I/iperf] iperfc01: 2.5100 Mbps!",
+  "[I/iperf] iperfc01: 2.4980 Mbps!",
+  "[I/iperf] iperfc01: 2.5230 Mbps!",
+  "[I/iperf] iperfc01: 2.5100 Mbps!",
+  "[I/iperf] iperfc01: 2.5360 Mbps!",
+  "[I/iperf] iperfc01: 2.6410 Mbps!",
+  "[I/iperf] iperfc01: 4.5020 Mbps!",
+  "[I/iperf] iperfc01: 4.2510 Mbps!",
+  "[I/iperf] iperfc01: 2.4990 Mbps!",
+  "[I/iperf] iperfc01: 2.5100 Mbps!"
+ ],
+ "instr_dump_count": 2,
+ "instr_trace_rows": 3003,
+ "instr_trace_begin": "INSTR_TRACE_BEGIN run_id=qpilot_sup_A1_1 written=3003 retained_from=0 stride=1",
+ "qdiag_trace_rows": 3003,
+ "qdiag_trace_begin": "QPD_TRACE_BEGIN run_id=qpilot_sup_A1_1 written=3003 retained_from=0 stride=1"
+}
