@@ -1,0 +1,61 @@
+{
+ "protocol_version": "alpha-1",
+ "runs": 114,
+ "accepted": 114,
+ "classes": {
+  "VALID_NORMAL": 94,
+  "VALID_ANOMALOUS": 20,
+  "INVALID": 0,
+  "ABORTED_PREMEASUREMENT": 0
+ },
+ "cells": 19,
+ "cells_complete": 19,
+ "unsent_pending_samples_all_windows": 0,
+ "window_samples_all": 324896,
+ "n8_flags": {
+  "trailing_bin_only": 4,
+  "interior": 16
+ },
+ "precision_objective_app": {
+  "P1-L0-050": "yes",
+  "P1-L0-100": "yes",
+  "P1-L0-200": "yes",
+  "P1-L0-500": "yes",
+  "P1-L1-050": "yes",
+  "P1-L1-100": "yes",
+  "P1-L1-200": "yes",
+  "P1-L1-500": "yes",
+  "P1-L2-050": "yes",
+  "P1-L2-100": "yes",
+  "P1-L2-200": "yes",
+  "P1-L2-500": "yes",
+  "PC-L0-000": "yes",
+  "PC-L1-000": "yes",
+  "PC-L2-000": "yes",
+  "PN-PIN-050": "yes",
+  "PN-PIN-500": "yes",
+  "PN-STK-050": "yes",
+  "PN-STK-500": "yes"
+ },
+ "precision_objective_ack": {
+  "P1-L0-050": "yes",
+  "P1-L0-100": "yes",
+  "P1-L0-200": "yes",
+  "P1-L0-500": "yes",
+  "P1-L1-050": "yes",
+  "P1-L1-100": "yes",
+  "P1-L1-200": "yes",
+  "P1-L1-500": "yes",
+  "P1-L2-050": "yes",
+  "P1-L2-100": "yes",
+  "P1-L2-200": "yes",
+  "P1-L2-500": "yes",
+  "PC-L0-000": "yes",
+  "PC-L1-000": "yes",
+  "PC-L2-000": "yes",
+  "PN-PIN-050": "yes",
+  "PN-PIN-500": "yes",
+  "PN-STK-050": "yes",
+  "PN-STK-500": "yes"
+ }
+}
