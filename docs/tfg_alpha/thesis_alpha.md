@@ -275,11 +275,367 @@ contributes the instrument, the protocol, and what they show on this platform.
 
 ## 3. Implementation
 
-*(Drafted in the next writing session; see `docs/tfg_alpha/STATUS.md`.)*
+### 3.1 Measurement chain
+
+```
+ guest (QEMU vexpress-a9, RT-Thread 5.3.0)            host (Ubuntu VM, 2 vCPU)
+ ┌───────────────────────────────────────┐            ┌──────────────────────────┐
+ │ netutils-iperf client: send(4096 B)    │  data →    │ tap0 ──► GNU iperf 2.1.9 │
+ │   │ blocking loop                       │──────────►│          server, -i 1 -y C│
+ │ SAL / DFS sockets ─► lwIP 2.0.3 (PCB)   │            │                          │
+ │   ▲ core lock                           │ ◄──────────│ netem delay on tap0 root │
+ │ instr.c soft-timer sampler (20 ms)      │   ← ACKs   │ (host egress = ACK path) │
+ │   └─ accumulators + 8192-slot trace     │            │ hostmon.py (1 Hz /proc)  │
+ └───────────────────────────────────────┘            └──────────────────────────┘
+        console (msh) ◄── tmux pipe-pane ──► run_formal.sh / collector
+```
+
+The guest sends; the host receives. Receiver goodput is measured on the host;
+sender state is measured in the guest. The two sides are connected by the TAP
+link and by the guest console, which the harness drives through `tmux`.
+
+### 3.2 Reaching the connection's PCB
+
+No public lwIP or RT-Thread function returns the `tcp_pcb` behind an application
+socket (§2.3). The instrument resolves it in three steps (`01` F24–F26):
+
+1. the application file descriptor → `fd_get()` → `dfs_file->vnode->data`, which
+   holds the SAL socket index;
+2. `sal_get_socket()` → `sal_socket->user_data`, which holds lwIP's own socket
+   number;
+3. a new eleven-line accessor, `lwip_get_tcp_pcb()` (`sockets.c:410`), which
+   looks up lwIP's socket and returns `sock->conn->pcb.tcp` for TCP connections
+   only.
+
+The accessor is the only change to lwIP itself. It is read-only and is not called
+on the data path.
+
+The workload application is changed in three lines (`iperf.c`): an
+`#include "instr.h"`, a call to `instr_attach_client_socket(sock)` immediately
+after `connect()` succeeds, and a call to `instr_detach_client_socket(sock)` just
+before `closesocket()`. `iperf.c` lives under the build system's ignored
+`packages/` directory. The three lines are therefore kept as a tracked patch
+against upstream commit `b77ba3f`, with a script that verifies the result byte
+for byte (sha256 `0f978aaa…`, `experiment/deps/`). This closes a standing risk:
+if the package is re-cloned and the hooks lost, the instrument still runs but
+records zero samples.
+
+### 3.3 The sampler
+
+**Trigger.** The sampler is an RT-Thread software timer, created once at boot
+with `RT_TIMER_FLAG_SOFT_TIMER | RT_TIMER_FLAG_PERIODIC` and started at attach.
+Its callback runs in the timer thread (priority 4). The period is set from the
+console (`instr_interval`). The firmware default is 100 ms; the formal protocol
+sets 20 ms (2 ticks) at every boot and checks the firmware's read-back.
+
+Two other triggers were tried and rejected. Their failure modes are instructive:
+
+- **`tcp_poll`** fires when the PCB's poll counter reaches its interval. That
+  counter is reset on every processed ACK (`tcp_in.c:1203`), so during a
+  continuously acknowledged transfer the callback never fires. A 30-s live
+  transfer produced zero samples (`01` F27–F28).
+- **`tcp_sent`** fires inside ACK processing. Two consequences follow. Its rate is
+  proportional to throughput, the quantity under study. And it always runs just
+  after `snd_buf` has been replenished, so the emptiest-buffer moment of each
+  cycle is never observed (`08`).
+
+A periodic timer avoids both problems by design. Its firing does not depend on
+packets, ACKs or lwIP's timers. The actual sampling instant still depends on the
+timer thread being scheduled and on acquiring the lwIP core lock (§3.5).
+
+**Lock discipline.** Each firing:
+
+1. takes `LOCK_TCPIP_CORE()`;
+2. validates the saved PCB pointer;
+3. copies the needed fields into locals, including the walks of the `unsent` and
+   `unacked` lists, which dereference the PCB;
+4. releases the lock;
+5. only then updates the accumulators and the trace.
+
+No PCB memory is read outside the lock, and no accumulator arithmetic runs inside
+it. RT-Thread mutexes use priority inheritance, so a lower-priority lock holder
+is boosted rather than starved.
+
+**Validation.** Between two firings the connection can close, and its PCB
+memory can be reused from the pool for another connection. A pointer is
+therefore accepted only if it is still in lwIP's `tcp_active_pcbs` list *and*
+its local/remote port pair equals the pair recorded at attach. A failed
+validation increments `stale_count` and records no sample. In every run so far
+`stale_count` has been 0. The guard is unexercised, not shown to be unnecessary.
+
+**What is recorded.** Per sample: `snd_buf`, `cwnd`, `snd_wnd`, `snd_queuelen`,
+the bytes on the `unsent` list, and bytes in flight (`snd_nxt − lastack`), all
+stamped with the guest tick. The sample goes to an 8192-slot ring (enough for a
+60-s run at 20 ms) and to running accumulators: minima, maxima, means, counts per
+state, `snd_queuelen` high-water, retransmission activity (`nrtx`), and the first
+and last sample ticks. `instr_dump` prints the accumulators as one JSON line.
+`RT_CONSOLEBUF_SIZE` is 256 bytes and longer `rt_kprintf` output is silently
+truncated (`01` F29), so the line is assembled from several calls.
+`instr_trace` prints the ring as CSV.
+
+**Tiers.** A runtime switch selects `off` (the timer is not started at all),
+`floor` (O(1) field copies) or `full` (adds the segment-list walks). The formal
+protocol uses `full`.
+
+### 3.4 Sender-state categories
+
+Each sample is classified in this order (`instr.c`, sampler callback):
+
+| Raw field | Rule | Label used in this thesis |
+|---|---|---|
+| `mech_app_limited` | `snd_buf > 0` | **byte space free** |
+| `mech_unsent_pending` | `snd_buf == 0`, `unsent` non-empty | **bytes exhausted, unsent queued** |
+| `mech_ack_pending` | `snd_buf == 0`, `unsent` empty | **bytes exhausted, all sent** |
+
+The raw names are kept so that results can be traced to the firmware. They are
+not used as claims. "App limited" overstates what the first test shows: free
+byte space at one instant does not prove that the application failed to supply
+data (§5.6, §6.4). The second and third categories exist only when the first
+does not apply. They are therefore not counts of all samples with unsent or
+unacknowledged data; those come from separate fields.
+
+The formal analysis recomputes the categories from the trace, so that the first
+3 s of each run can be excluded. In the trace the second test is "unsent bytes >
+0", which can differ from "unsent list non-empty" only for a zero-length queued
+segment. Each attempt compares the whole-run trace classification with the
+firmware's own counters (`trace_vs_dump_mech_match`).
+
+### 3.5 Self-checks and their limits
+
+The sampler records its first and last tick and its sample count. For a fixed
+interval of *k* ticks, a sampler that never missed a firing satisfies
+`count = span/k + 1` exactly. Every attempt is checked against this. Missing
+more than 0.5 % of samples, or any gap above twice the interval, makes the
+attempt invalid. The check proves only that the sampler kept pace with the
+*guest's own tick*. It does not show agreement with host time: the guest tick
+ran at 0.73–1.00 of host time in the exploratory pilot (§7.3).
+
+### 3.6 Cost of sampling
+
+Phase 0 measured the cost of sampling directly (`12` P0-C-2). OFF, FLOOR and FULL
+tiers were interleaved in one boot, 8 runs each, at 8196 B / 50 ms and a 100-ms
+interval:
+
+- OFF: mean 1 245 034 bit/s, CV 0.28 %.
+- Medians of all three tiers agree within 0.4 %.
+- FULL's all-runs mean is below FLOOR's, although FULL does strictly more work.
+  This is evidence that the raw differences are noise rather than cost.
+- Two runs contained short host-side throughput collapses. Excluding them
+  brought all tiers within 0.3 %. That exclusion was a judgement made after
+  seeing the data, and is reported as such.
+
+No perturbation was detectable at that point. Cost was not measured at the
+formal 20-ms interval, and this is a stated limitation (§7.2).
+
+### 3.7 Harness and evidence
+
+The formal harness (`experiment/scripts/`) runs one attempt per QEMU boot.
+`run_formal.sh` does the following:
+
+1. Preflight checks: tools, `tap0`, the netem wrapper, image hash, the `iperf.c`
+   dependency, no other QEMU/iperf/build running, port free.
+2. Applies the delay through the only permitted interface (`sudo -n
+   tfg-set-netem`) and verifies its representation. For 0 ms there is no netem
+   qdisc at all, and the kernel default `fq_codel` is root.
+3. Boots the registered image, verifying its sha256, with the console captured
+   from the first byte by `tmux pipe-pane`.
+4. Pings the guest (10 probes), sets the 20-ms interval and the FULL tier, and
+   resets the accumulators with the attempt's run_id.
+5. Starts a dedicated iperf server for this attempt and identifies the QEMU and
+   iperf processes from this attempt's own tmux panes (not by searching the
+   process table), then starts `hostmon`.
+6. Snapshots the qdisc counters and starts the client.
+7. Stops the transfer when both clocks have reached 60 s, or at the 180-s
+   watchdog (§4.4).
+8. Snapshots the qdisc counters again, then collects two dumps and the trace and
+   parses the console.
+
+The attempt directory keeps every raw file: console log, boot banner, dumps,
+trace, host CSV and stderr, qdisc snapshots, ping output, host process snapshot,
+telemetry and metadata.
+
+The single formal collector, `collect_run_meta.sh`, classifies each attempt. It
+was extended for protocol `alpha-1` rather than duplicated. A driver walks the
+fixed schedule, applies the replacement rules (§4.5) and appends one row per
+attempt to an append-only ledger. Firmware images are built once, before
+measurement, with their effective configuration verified through the compiler's
+own preprocessor; their hashes are tracked, the ELF files are not. A test script
+exercises the measurement risks named in the protocol: coverage, the host
+window, classification, identity and resume (§4.6).
+
+---
 
 ## 4. Experimental method
 
-*(Drafted in the next writing session.)*
+### 4.1 Factors and cells
+
+| Set | `TCP_SND_BUF` (B) | Added delay (ms) | Cells | Accepted reps per cell |
+|---|---|---|---|---|
+| main | 8196 (L0), 16384 (L1), 32768 (L2) | 50, 100, 200, 500 | 12 | 6 |
+| platform | L0, L1, L2 | 0 | 3 | 6 |
+| pinning control | STOCK 8196/22/40, PINNED 8196/44/44 | 50, 500 | 4 | 6 |
+
+The 19 cells and 114 accepted repetitions come from the matrix registered on
+2026-10-08 (`run_matrix.csv`).
+
+`TCP_SND_BUF` is the factor because it is the only sender-side capacity an
+application developer sets. The ladder points have the following meaning:
+
+- 8196 is the shipped value.
+- 16384 doubles it.
+- 32768 is the largest value tested. 65536 is not buildable as a working value,
+  because `snd_buf` is a 16-bit field and 65536 truncates to 0 (`01` F33).
+- In 4096-byte application writes the ladder is 2, 4 and 8 writes per buffer.
+
+**Delay.** "Added delay" is the configured one-way netem delay on the host's
+egress to the guest, which for this direction is the ACK path. The legacy column
+name `rtt_ms` denotes this configured value, not a measured RTT. 0 ms means that
+no netem qdisc is present at all.
+
+**Controls.**
+
+- `TCP_SND_QUEUELEN` and `MEMP_NUM_TCP_SEG` are held at 44 in the main and
+  platform sets: the minimum that the compile-time rule requires for 32768
+  (`2·(32768 div 1460) = 2·22 = 44`, `init.c`). This makes `TCP_SND_BUF` a
+  single factor across the ladder.
+- The pinning control asks whether that choice changes behaviour compared with
+  the shipped 22/40, at two delays. It is an external-validity check, not a
+  factor.
+- `TCP_WND` (2048, the guest's receive window, irrelevant for sending), MSS 1460,
+  no window scaling, the 4096-B blocking write loop with `TCP_NODELAY` as set by
+  upstream iperf, and the 20-ms FULL-tier sampler are fixed.
+
+### 4.2 Why the queue and segment limits are controls
+
+lwIP rejects at compile time any configuration in which
+`TCP_SND_QUEUELEN < 2·TCP_SND_BUF/MSS` or `MEMP_NUM_TCP_SEG < TCP_SND_QUEUELEN`.
+So for full-size segments the queue limit is provisioned above what the byte
+buffer can fill. Varying it upward is expected to show nothing, and that
+expectation is derivable from the source (`08`).
+
+What the formal runs add is the sampled `snd_queuelen` high-water in every cell.
+It is reported as sampled evidence of headroom, not as proof that the queue limit
+never refused a write between samples (§3.3, `alpha_protocol.md` §3).
+
+### 4.3 Schedule
+
+The schedule was generated once from the matrix with seed 20261130
+(`formal_schedule.csv`) and fixed before measurement. It has six rounds. Round
+*r* contains:
+
+1. repetition *r* of every main and platform cell, grouped in one block per
+   firmware image, with blocks in seeded random order and the five delays in
+   seeded random order within a block;
+2. the pinning-control round: a STOCK block and a PINNED block in seeded order,
+   each with its two delays in seeded order.
+
+Each attempt boots a fresh QEMU. PINNED uses the L0 image, which has the same
+configuration. Images were built before the campaign. Every attempt verifies the
+booted image's hash and records the protocol commit.
+
+### 4.4 Windows, clocks and coverage
+
+**Primary goodput (host clock).** Receiver bytes in host seconds `[3,60)` of the
+attempt's single connection, multiplied by 8 and divided by 57 s. This requires
+exactly the 57 per-second rows that start at 3, 4, …, 59 s. Seconds with zero
+bytes, which iperf prints as short rows, count as zero. The trailing partial row
+and the whole-connection summary are never used as interval rows. A missing or
+misaligned row makes the metric unavailable and the attempt invalid. There is
+no fallback to a whole-connection mean. Whole-connection figures are kept as
+diagnostics.
+
+**Sender state (guest clock).** The window is `[t0 + 3 s, t0 + 60 s)` in guest
+ticks, where `t0` is the first sample. The 3-s discard covers the start-up
+transient, which ended within 2 s at every point characterized in Phase 0, and
+the connection-start burst, which ended by 1.5 s at the slowest pilot cell
+(`13`).
+
+**No alignment between the two.** The two windows have different origins (the
+receiver's connection start and the sampler's first sample) and different
+clocks. The guest tick is not shown to track host time (§7.3). Results are
+therefore stated per clock. No quantity is computed that needs the two to be
+aligned.
+
+**Coverage contract (N19, `alpha-1`):**
+
+- The guest span from first to last sample must be ≥ 59.0 guest-seconds,
+  otherwise the attempt is invalid. The first and last retained sample are
+  recorded separately, and passing the floor is not called complete coverage.
+- The transfer is stopped only when the host CSV has a row ending at ≥ 60 s
+  *and* the guest has printed its 12th five-second report, i.e. ≥ 60 guest-s.
+- A 180-s host watchdog bounds each live transfer. If it fires, the attempt is
+  invalid.
+
+### 4.5 Validity classes and replacement
+
+**Validity classes.** An attempt is `INVALID` if any registered gate fails. The
+gates are:
+
+- **identity:** wrong image, configuration, run_id or connection;
+- **coverage:** N19, the host window, the stop rule, missing artefacts;
+- **instrument:** zero samples, timing drift, gaps, bounds, stale PCB, an
+  incomplete trace, failed read-backs or detach;
+- **network path:** wrong netem representation before or after the transfer,
+  or any qdisc drop or overlimit, counted as a delta between the attempt's own
+  snapshots;
+- **termination:** guest error lines or host iperf errors.
+
+`VALID_ANOMALOUS` is a compliant attempt flagged by the N8 detector. N8 looks for
+a 5-s bin of host goodput below 80 % of the run's median after the discard.
+Anomalous attempts are kept and enter all aggregates. Everything else is
+`VALID_NORMAL`.
+
+**Replacement.**
+
+- An `INVALID` attempt gets at most one replacement, under a new run_id, run
+  immediately after it.
+- A second `INVALID` attempt in the same slot exhausts the slot and halts the
+  driver for a recorded decision.
+- Failures before `iperf -c` (`ABORTED_PREMEASUREMENT`) produce no observation
+  and are recorded but not counted.
+- Three consecutive `INVALID` attempts also halt the driver.
+
+No attempt is replaced for its outcome. No repetition is added.
+
+### 4.6 Verification before measurement
+
+The tests run before measurement (`tests/test_alpha.sh`, 25 checks) cover:
+
+- **coverage:** a short but internally consistent trace fails N19, a qualifying
+  trace passes, a truncated trace fails completeness, and 5900 ticks (59.00 s)
+  passes while 5899 fails;
+- **host window:** the window reproduces direct byte arithmetic including zero
+  rows, and missing or partial rows cannot pass;
+- **classification:** a real compliant collapse is `VALID_ANOMALOUS`, while drop
+  deltas, a wrong image, a watchdog stop and a wrong 0-ms representation are
+  `INVALID`;
+- **archive stability:** archived pilot data reproduce their published figures;
+- **identity and resume:** run_id mismatches, second connections, missing
+  artefacts, duplicate recording, a reused run_id, `--force` and the
+  replacement states behave as registered.
+
+Two readiness runs outside the formal set, L2 at 0 ms and at 500 ms, exercised
+the real path. Both passed first time, so no correction was needed.
+
+### 4.7 Analysis
+
+Runs are the unit of replication. Samples within a run are temporally
+correlated and are not treated as independent.
+
+Per cell the analysis reports:
+
+- attempts and validity counts;
+- each run's primary goodput;
+- the mean, standard deviation (n−1), CV, minimum and maximum;
+- per-run guest-window category fractions with counts and denominators, and
+  their mean and SD across runs;
+- window summaries of `snd_buf`, `snd_queuelen`, `cwnd`, `snd_wnd`, in-flight
+  and unsent bytes;
+- whether the nominal precision objective was met: a 95 % half-width
+  `t·s/√n ≤ 2` percentage points per category per cell (`12`).
+
+No hypothesis tests are run. The platform and pinning sets are reported
+separately from the main grid.
 
 ## 5. Results
 
