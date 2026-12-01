@@ -131,6 +131,15 @@ genuine sampling cost cannot produce FULL < FLOOR. The ordering being physically
 impossible is direct evidence that the tier differences in the all-runs table are
 noise, not cost. **VERIFIED.**
 
+> **CORRECTION (2026-11-30, Beta review), appended not rewritten (`05` row 20):**
+> the consistency argument above is backwards and is withdrawn. A per-sample cost
+> predicts OFF ≥ FLOOR ≥ FULL, which is the all-runs ordering observed; the ordering
+> therefore neither shows nor excludes a cost. The remaining evidence is the medians
+> (within 0.4 %) and the post-hoc exclusion flagged below. Recomputed from the raw
+> captures (`docs/tfg_alpha/results/phase0_sampler_cost.md`), the all-runs means are
+> 1 245 113 / 1 238 056 / 1 234 125 bit/s — within 0.01 % of the table above, whose
+> derivation was not recorded.
+
 > **Stop-condition check.** The brief says to stop and report if perturbation at
 > FLOOR exceeds run-to-run variance. On the all-runs means it appears to
 > (−0.56 % against an OFF CV of 0.277 %); on medians, on outlier-excluded means,
@@ -215,7 +224,14 @@ unsampled OFF arm, and the *coarsest* (500 ms, ~38 samples) has the highest. Sam
 57× more often cannot cost less and vary less.
 
 **Conclusion: no sampling interval in 10 – 500 ms produces a throughput effect
-distinguishable from run-to-run variance at n=5.** The stop-condition "no sampling
+distinguishable from run-to-run variance at n=5.**
+
+> **QUALIFICATION (2026-11-30, Beta review), appended:** the sign arguments in this
+> section ("a sampling cost cannot make a run faster"; "cannot cost less and vary
+> less") show only that the differences are within noise; they bound nothing. For the
+> formal protocol's arm, FULL at 20 ms vs OFF: +0.77 % mean, +0.75 % median, paired by
+> cycle −0.58 … +3.78 % (median +0.34 %), n = 5 — no cost resolved, a cost of about
+> 0.5 % not excluded, one cell only (`docs/tfg_alpha/results/phase0_sampler_cost.md`). The stop-condition "no sampling
 interval satisfies both perturbation and resolution" is **not** met — the
 perturbation side of the trade-off is unmeasurably small across the whole range,
 which makes the choice a resolution question almost exclusively.

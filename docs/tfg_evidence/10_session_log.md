@@ -1581,3 +1581,65 @@ reproducible in `analyse_formal.py` — 1891 unsent samples, all before the wind
 (latest 1.50 s), none after; (7) the queue-count 0.73 ratio marked as from an
 INVALID attempt and called a span ratio; (8) qdisc drops stated as ACK-direction
 only. Tests 25/25 after the changes; analysis regenerated.
+
+---
+
+### 2026-11-30 — Beta revision: seven review findings, provisional title, supervisor-review PDF (branch `thesis/alpha`)
+Commits: the Beta commits on `thesis/alpha` after `e7b048d` (harness/protocol, analysis,
+docs); `experiment/queue-count-pilot` pushed unchanged at `2733eeb`.
+Done:
+  - Bounded Alpha-to-Beta revision from an independent review; no new measurement, no
+    change to the 114 `alpha-1` attempts, their classifications or any raw file.
+  - (1) Host telemetry: `analyse_formal.py` separates per-interval hostmon amounts from
+    rates normalized by elapsed wall time and reports monitor lateness. At 0 ms QEMU is
+    0.89–0.92 CPU-s per wall-clock s with no buffer trend (Alpha: 0.93–1.79 and a trend,
+    both artefacts of 2–5-s intervals). Late intervals overlap 25/35 flagged and 182/184
+    unflagged N8 bins at 0 ms: non-discriminating; "dips coincide with host stalls"
+    withdrawn (`05` rows 21–22).
+  - (2) Zero-variance precision verdict now `not_assessable` (`05` row 24).
+  - (3) Phase 0 OFF vs FULL-20 ms at L0/50 ms recomputed from raw
+    (`phase0_sampler_cost.py`): +0.77 % mean, paired −0.58…+3.78 %; "cost not measured
+    at 20 ms" and the FULL-below-FLOOR argument withdrawn (`05` rows 20, 23; `12` notes).
+  - (4) lwIP source explanations corrected and re-cited: ERR_MEM conditions, TCP_SNDLOWAT
+    (select/poll events only), sent/poll continuation of blocking writes inside
+    `tcpip_thread`, core-lock visibility, queue vs byte capacity (`05` rows 25–28; `08`
+    bracketed corrections).
+  - (5) Discussion: ping reference and resolution; implied cycle as an assumption visible
+    only at 500 ms; 500-ms bounds 495.7–504.4 ms (all 30 runs: 57/57 whole-buffer rows,
+    N = 114); 0-ms results without causal attribution; clock endpoints; sampling-phase
+    sensitivity as an untested hypothesis (`11` N25).
+  - (6) `experiment/queue-count-pilot` pushed; INCONCLUSIVE / INVALID preserved.
+  - (7) Replay vs new dataset: `formal_alpha` closed (runner, builder and driver refuse;
+    `status` no longer rewrites its checkpoint); `FX_DATASET` for new data;
+    `alpha-1.1` guest/host connection cross-check (post-transfer `netstat`), fixture-tested
+    only (`alpha_protocol.md` §9; `11` N13, N27). Tests 34/34 (25 + 9 new; one is a fail-closed check added after `record_formal.sh` was found to drop to the legacy collector path when an attempt lacked a protocol version). All 114
+    attempts re-classified into a scratch file with the amended collector: identical.
+  - Figures rendered for the first time (cairosvg): they were solid black outside a
+    browser (CSS custom properties), had overlapping axis title/note, colliding labels and
+    a tick axis whose 3-significant-digit labels misplaced values (1.196 shown as "1.2").
+    All fixed with concrete colours and explicit ticks; re-rendered and inspected.
+  - Thesis revised around the provisional title (not approved), with an abstract:
+    `docs/tfg_beta/thesis_beta.md`, PDF via `build_pdf.py` (pandoc + WeasyPrint in a
+    throwaway virtualenv); claims C1–C36; STATUS with decisions for the supervisor.
+Found (not sought):
+  - The VM's `/proc/stat` jiffies cover only 83–91 % (delay) and 54–61 % (0 ms) of
+    2 vCPU × wall time (`11` N26).
+  - The Phase 0 P0-C-2 table's means differ from the raw summary rows by ≤ 0.01 %
+    (derivation unrecorded); recomputed values used.
+  - `run_formal_campaign.py status` rewrote the archived checkpoint's timestamp; reverted
+    and fixed (read-only for the closed dataset).
+Failed / blocked:
+  - Nothing blocked. Not done by design: any live run (the `alpha-1.1` check, sampling
+    cost at L1/L2/0 ms, phase sensitivity) — stated as limitations.
+Decisions taken:
+  - Beta analyses (telemetry normalization, quantization bounds, bin overlap, per-run
+    ratio ranges) are labelled descriptive and post-data; the registered contract and
+    all thresholds are unchanged.
+  - The connection cross-check is versioned (`alpha-1.1`) and gated on the attempt's own
+    meta, so archived `alpha-1` attempts get `not_recorded_alpha-1`, never a reason.
+  - Beta draft lives in `docs/tfg_beta/`; `docs/tfg_alpha/` keeps the results and the
+    historical Alpha draft (banners added).
+Still unknown after this session:
+  - Cause of the 0-ms dips and of the VM accounting deficit (`11` N12, N26); origin of
+    the per-cycle excess (C11); phase sensitivity (N25); live behaviour of `alpha-1.1`
+    (N27).

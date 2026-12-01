@@ -1,3 +1,5 @@
+> **Superseded (2026-11-30):** this is the historical Alpha version. The current draft and its register, status and reproduction notes are in `docs/tfg_beta/` (`STATUS.md` first); corrections are listed in `docs/tfg_beta/claims.md` and `docs/tfg_evidence/05_invalid_superseded_claims.md` rows 20–31.
+
 # Reproducing the Alpha measurements and analysis
 
 All paths are relative to the repository root unless noted; `BSP` =

@@ -2,6 +2,22 @@
 
 Snapshot date: 2026-09-29. This records the design **as it currently stands**, not the history of how it got here (see `02_experiment_history.md` for that).
 
+## Beta revision — 2026-11-30 (supersedes the rows named below)
+
+- **Draft:** `docs/tfg_beta/thesis_beta.md` (+ `thesis_beta.pdf`), provisional title
+  "Instrumented Analysis of TCP Sender-Side Resource Limits in RT-Thread/lwIP under
+  Controlled Network Delay" (not supervisor-approved). Status, review outcome and open
+  decisions: `docs/tfg_beta/STATUS.md`; claims C1–C36: `docs/tfg_beta/claims.md`. The
+  `docs/tfg_alpha/` draft is the historical Alpha record.
+- **Data unchanged:** 114/114 `alpha-1` attempts, classifications as recorded.
+- **Rows superseded below:** "Main finding" — goodput is 95.5–99.6 % of
+  `TCP_SND_BUF/RTT_ping` per run at 50–200 ms, not resolvable at 500 ms (C4, C5);
+  "0-ms platform cells" — "host stalls in all 18 runs" withdrawn: the monitor loop ran
+  late, QEMU ~0.9 CPU-s per wall-clock s, dips not attributed (C14, C18, C31–C33).
+- **Protocol:** `alpha-1` dataset closed; new data only via `FX_DATASET` under
+  `alpha-1.1` (adds a guest/host connection cross-check; `alpha_protocol.md` §9).
+- **Queue-count study:** `experiment/queue-count-pilot` pushed to `origin` (`2733eeb`).
+
 ## Current state — 2026-11-30, branch `thesis/alpha`, protocol `alpha-1`
 
 This block supersedes the rows of the 2026-09-29 table that are marked

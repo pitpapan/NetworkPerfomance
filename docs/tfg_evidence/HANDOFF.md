@@ -4,6 +4,17 @@
 > This handoff is a secondary index to that evidence.
 > Claims marked `SESSION-DERIVED` require preservation or re-verification before being used as final thesis evidence.
 
+## 0a. Beta revision (2026-11-30) — read first
+
+- The current draft is **`docs/tfg_beta/`** (`STATUS.md` first, then
+  `thesis_beta.md` / `.pdf`, `claims.md`, `REPRODUCE.md`). `docs/tfg_alpha/` holds the
+  generated results (`results/`) and the historical Alpha draft.
+- The archived `alpha-1` dataset is closed. New measurements go to a new dataset
+  (`FX_DATASET=<name>`, protocol `alpha-1.1`, `alpha_protocol.md` §9); the first
+  readiness run must exercise the new connection cross-check (`11` N27).
+- `experiment/queue-count-pilot` (`2733eeb`) is now on `origin`; the bullet below
+  saying "local branch only" is stale.
+
 ## 0. Current state (2026-11-30) — read before sections 2, 5 and 7, which are STALE
 
 - Branch `thesis/alpha` (from `clean-benchmark` `23e7c1f`) carries the Alpha

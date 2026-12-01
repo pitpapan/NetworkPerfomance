@@ -66,6 +66,10 @@
   kind and status, is `docs/tfg_alpha/claims.md` (C1–C26). It supersedes this
   file's "Not yet supported" first bullet for the configurations measured.
 
+- **Beta revision (2026-11-30):** the current register is `docs/tfg_beta/claims.md`
+  (C1–C36, with C4, C5, C10, C12–C14, C17, C18, C20–C22, C25 revised and a table of
+  narrowed or withdrawn wordings). It supersedes the Alpha register.
+
 ## Not yet supported (do not write as if proven)
 
 - Any quantitative claim about how `TCP_SND_BUF`, `TCP_SND_QUEUELEN`, or `MEMP_NUM_TCP_SEG` actually affect throughput or RTT — **zero formal Phase 1 data exists**.

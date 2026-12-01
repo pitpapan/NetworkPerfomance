@@ -20,6 +20,14 @@ above the byte buffer by construction. Raising them further — the
 C and D arms — moves an already-unreachable ceiling further away.
 The expected result is null, and the nullity is derivable from
 opt.h without running anything.
+[Correction 2026-11-30, Beta review, `05` row 28: the "~5.6 pbufs"
+figure assumed full-MSS segments with one pbuf each; with 4096-B copy
+writes the formal runs sampled 12-13 pbufs at 8196 and 24-31 at 32768.
+pbufs per byte depend on the write pattern, and with 32-B writes the
+44-pbuf queue bound before the byte buffer (queue-count study). The
+null expectation holds for THIS workload as sampled evidence; it is not
+derivable from opt.h, and the sanity checks (init.c:301-308) are
+configuration rules, not a guarantee that bytes bind first.]
 
 ## What replaced it
 
@@ -33,6 +41,12 @@ TCP_SND_BUF remains in the design as the probe, not the subject: it
 is the only sender-side capacity the application can set, so
 varying it is the only available way to change configured capacity
 and observe how the runtime state responds.
+[Correction 2026-11-30, Beta review, `05` row 31: "the only
+sender-side capacity the application can set" is not accurate -
+TCP_SND_QUEUELEN and MEMP_NUM_TCP_SEG are compile-time settings of the
+same developer. TCP_SND_BUF is the probe by design choice: it is the
+byte capacity, and the other two are pinned so that one resource
+varies.]
 
 ## Why QUEUELEN and MEMP_NUM_TCP_SEG are pinned, not varied
 
@@ -224,6 +238,13 @@ Two independent defects, both source-verified:
    a study whose question is literally "is the send buffer
    under-occupied", sampling only the post-refill phase would bias the
    headline statistic in the direction of the answer.
+   [Correction 2026-11-30, Beta review, `05` row 27: "emptiest-buffer
+   moment ... excluded" is muddled. A sampler on this callback sees the
+   state at each new-data ACK, just after the acknowledged bytes were
+   added back to snd_buf (or just after the netconn refill, if it ran
+   after sent_tcp). What it never samples is the interval BETWEEN ACKs,
+   in which snd_buf can stay 0. The bias is toward over-counting free
+   space if run before the refill; the rejection stands.]
 
 Separately, `pcb->sent` is a single slot already occupied by
 `api_msg.c`'s `sent_tcp`, which drives `lwip_netconn_do_writemore()` —
