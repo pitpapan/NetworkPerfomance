@@ -15,7 +15,7 @@ behaviour applies only prospectively (`alpha-1.1`, `alpha_protocol.md` §9).
 
 | # | Finding | What changed | Where |
 |---|---|---|---|
-| 1 | Host CPU telemetry | Per-interval amounts separated from rates normalized by elapsed wall time; "missed samples" re-read as late monitor intervals (nothing lost, resolution lost); QEMU at 0 ms is 0.89–0.92 CPU-s/s with no trend (Alpha: 0.93–1.79 and a trend, both artefacts); co-occurrence of dips with late intervals shown non-discriminating (182/184 unflagged bins overlap); "dips coincide with host stalls" withdrawn | `analyse_formal.py` `hostmon()`, `n8_bins_vs_late()`; thesis §3.7, §5.1, §5.4, §6.5; C14, C18, C31–C33 |
+| 1 | Host CPU telemetry | Per-interval amounts separated from rates normalized by elapsed wall time; "missed samples" re-read as late monitor intervals (nothing lost, resolution lost); telemetry restricted to the transfer period; QEMU at 0 ms is 0.93–0.96 CPU-s/s with no trend (Alpha: 0.93–1.79 and a trend, both artefacts); co-occurrence of dips with late intervals shown non-discriminating (182/184 unflagged bins overlap); "dips coincide with host stalls" withdrawn; N8 bins rebuilt with the collector's own code and dip depths taken from interior bins only (55.6–79.9 %, not 46–78 %) | `analyse_formal.py` `hostmon()`, `n8_bins_vs_late()`; thesis §3.7, §5.1, §5.4, §6.5; C14, C18, C31–C33 |
 | 2 | Unsent-state precision | Zero-variance category reported `not_assessable` (the generated CSV previously said `yes`); text no longer implies zero uncertainty; no bound is attached to the observed zero | `analyse_formal.py`; thesis §5.3, §6.4; C13 |
 | 3 | Sampler overhead | Phase 0 OFF vs FULL-20 ms at L0/50 ms incorporated and recomputed from raw (+0.77 % mean, paired −0.58…+3.78 %); "cost not measured at 20 ms" corrected; FULL-below-FLOOR argument withdrawn; limits stated | `phase0_sampler_cost.py`, `results/phase0_sampler_cost.md`; thesis §3.6; C22; `12` and `05` corrections |
 | 4 | Source-level explanations | `ERR_MEM` conditions completed; `TCP_SNDLOWAT` "never consulted" corrected to "consulted only for select/poll events"; ACK/sent-callback path and blocking-write continuation in `tcpip_thread` described from source; `tcp_sent` rejection reworded; queue vs byte capacity separated | thesis §2.2, §3.3, §4.2; C20, C21, C27–C30; `08` corrections |
@@ -52,7 +52,25 @@ objectives, related work, discussion, conclusions and the claims register made c
 
 ## Bounded final review
 
-PENDING — filled in after the review.
+One read-only review by the project's evidence-auditor (2026-11-30/12-01), limited to the
+Beta changes. Verdict: **PASS WITH QUALIFICATION**. No defect could misclassify an attempt;
+the alpha-1.1 gate fails closed; the cited numbers and lwIP line references were confirmed
+except as below. All findings were corrected without new measurement:
+
+| # | Severity | Finding | Correction |
+|---|---|---|---|
+| 1 | MAJOR | `REPRODUCE.md` exported `FX_DATASET` before running the tests; the tests assume the closed archive and could have launched live attempts in the new dataset | `test_alpha.sh` pins `FX_DATASET=formal_alpha`; `REPRODUCE.md` runs the tests with it unset |
+| 2 | MAJOR | "most refills happen inside `tcpip_thread`" was not established by source; used to narrow a candidate | §2.2/§6.3 now say both threads refill (each new write starts in the application thread); no narrowing; C11 unchanged (INCONCLUSIVE) |
+| 3 | MAJOR | 0-ms dip depths "46–78 %" included last-bin (trailing) flags | interior-bin depths 55.6–79.9 % (29 bins); 8 last-bin flags at 0 ms reported as the artefact; §7.5 extended |
+| 4 | MINOR | analysis rebuilt N8 bins with a different count than the collector (35 vs 37 flagged) | bins rebuilt with `interval_gate.py` itself, asserted equal to the recorded flags; 25/37 |
+| 5 | MINOR | normalized telemetry included idle seconds before/after the transfer | restricted to the transfer period: QEMU 0.93–0.96 CPU-s/s at 0 ms, `/proc/stat` 52–59 % |
+| 6 | MINOR | §6.1 mixed main-grid and pinning telemetry | main-grid values (55–455 ms/s; run-delay ≤ 163 ms) |
+| 7 | MINOR | "3–5 % at 50 ms" | 1.4–5.2 % |
+| 8 | MINOR | median of nine 1-ms readings is a whole millisecond, not a multiple of 0.5 ms | corrected |
+| 9 | MINOR | "every small write adds at least one pbuf" not universal (oversize tail) | qualified (`TCP_NODELAY`, no "more" flag) |
+| 10 | MINOR | `tcp_out.c:316–317` cited for the whole zero-length write | `tcp_out.c:316–317, 404–407` |
+| 11 | MINOR | `REPRODUCE.md`: re-classification differs in notes and depends on the host's default qdisc; script name | wording fixed; `build_pdf.py` |
+| 12 | MINOR | protocol label hard-coded in the analysis | derived from the collector rows |
 
 ## Decisions requiring supervisor approval
 

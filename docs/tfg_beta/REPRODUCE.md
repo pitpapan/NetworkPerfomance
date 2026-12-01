@@ -36,7 +36,10 @@ archive, write to scratch files:
 export COLLECT_RESULTS_DIR=$(mktemp -d)
 for r in $(cut -d, -f1 BSP/experiment/formal_attempts.csv | tail -n +2); do
   S/record_formal.sh docs/tfg_evidence/raw_logs/formal_alpha/attempts/$r "$COLLECT_RESULTS_DIR/results.csv"
-done   # every recorded column should match BSP/experiment/results.csv
+done   # every recorded column except `notes` should match BSP/experiment/results.csv
+       # (notes gain guest_host_conn_check=not_recorded_alpha-1); the 0-ms netem gate
+       # compares with the host's default qdisc, so run this on a host whose
+       # /proc/sys/net/core/default_qdisc is fq_codel, as on the measurement host
 ```
 
 **Closed queue-count study.** Its raw evidence is on the remote branch
@@ -53,7 +56,7 @@ git show 2733eeb:bsp/qemu-vexpress-a9/experiment/exploratory/queue-count/final_a
 Its verdict is `INCONCLUSIVE` and its two supplementary attempts are `INVALID`; none of its
 attempts is a formal repetition.
 
-**PDF of the draft.** `docs/tfg_beta/build_pdf.sh` rebuilds
+**PDF of the draft.** `docs/tfg_beta/build_pdf.py` rebuilds
 `docs/tfg_beta/thesis_beta.pdf` from the Markdown and the SVG figures (needs Python with
 `pypandoc_binary`, `weasyprint` and `cairosvg`; the script states how it was built here).
 
@@ -83,12 +86,16 @@ BSP/experiment/deps/check_deps.sh --reconstruct   # clones netutils at b77ba3f i
                                                   # verifies sha256 0f978aaa...
 ```
 
-### B.3 Choose a dataset and build its images
+### B.3 Verify the harness, then choose a dataset and build its images
 
 ```sh
+env -u FX_DATASET S/tests/test_alpha.sh   # fixtures belong to the archived dataset
 export FX_DATASET=beta_rerun_1        # any new name matching [A-Za-z0-9_]{1,40}
 S/build_formal_images.sh L0 L1 L2 STOCK
 ```
+
+The test suite also pins `FX_DATASET=formal_alpha` itself, so an exported dataset name can
+never turn its checks into live attempts.
 
 Build records go to `docs/tfg_evidence/raw_logs/$FX_DATASET/builds/`, images to
 `BSP/experiment/images/$FX_DATASET/` (ignored by git). The archived `alpha-1` build records
@@ -97,10 +104,9 @@ and the driver refuse to run. Identical hashes to the archived images are expect
 with the same toolchain and tree; different hashes are recorded for the new dataset and the
 attempts verify against them.
 
-### B.4 Verify, then two readiness runs
+### B.4 Two readiness runs
 
 ```sh
-S/tests/test_alpha.sh
 S/run_formal.sh ready_L2_000_1 L2 0 readiness
 S/record_formal.sh docs/tfg_evidence/raw_logs/$FX_DATASET/attempts/ready_L2_000_1
 S/run_formal.sh ready_L2_500_1 L2 500 readiness

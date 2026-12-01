@@ -253,7 +253,8 @@ dataset must exercise it before a formal attempt.
 
 **Analysis additions in the Beta revision (descriptive, post-data, not part of the
 registered section 7 contract).** `analyse_formal.py` now also reports: host
-telemetry as per-interval amounts and as rates normalized by elapsed wall time;
+telemetry over the transfer period, as per-interval amounts and as rates normalized by elapsed
+wall time;
 monitor lateness (late intervals, absent stamps); whole-buffer quantization of the
 host window; overlap of N8 bins with late monitor intervals; per-run ranges of the
 host-side ratio. The precision objective for a category whose value is identical in

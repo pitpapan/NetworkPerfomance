@@ -17,6 +17,10 @@
 #      matching port passes, mismatching port / missing listing / two guest
 #      connections are INVALID, archived alpha-1 attempts are not affected.
 set -uo pipefail
+# The fixtures, the closed-dataset checks and the registered image hashes all
+# belong to the archived alpha-1 dataset. Pin it, so an FX_DATASET exported for
+# a new dataset can never turn these checks into live attempts (Beta review).
+export FX_DATASET=formal_alpha
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 S="$(cd "$HERE/.." && pwd)"
 ROOT="$(cd "$S/../../../.." && pwd)"

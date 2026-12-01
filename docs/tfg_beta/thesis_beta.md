@@ -194,8 +194,10 @@ committed to unsent or in-flight data.
 global pool of segment descriptors shared by all connections. How many pbufs a given
 number of bytes occupies depends on how the data was written and segmented: a segment
 built from one write occupies one pbuf with the socket API's copying writes, a later write
-that tops up a partly filled segment can add a chained pbuf, and every small write adds at
-least one pbuf for few bytes. lwIP's sanity checks require
+that tops up a partly filled segment can add a chained pbuf, and — with `TCP_NODELAY` set and
+no "more data" flag, as in this workload — each small write typically adds a pbuf for few
+bytes (otherwise lwIP may copy it into spare room at the end of the last pbuf,
+`tcp_out.c:252–262, 672–690`). lwIP's sanity checks require
 `TCP_SND_QUEUELEN ≥ 2·⌊TCP_SND_BUF/TCP_MSS⌋` and `MEMP_NUM_TCP_SEG ≥ TCP_SND_QUEUELEN`
 (`init.c:301–308`). They are compile-time configuration rules that can be disabled with
 `LWIP_DISABLE_TCP_SANITY_CHECKS`; they do not guarantee that the byte limit is reached
@@ -207,19 +209,23 @@ with the copy flag (`lwip_send()`, `sockets.c:999–1003`) and then `lwip_netcon
 application thread runs itself under the core lock. It calls
 `lwip_netconn_do_writemore()`, which clips the write to the free byte space returned by
 `tcp_sndbuf()` (`api_msg.c:1542–1553`) and calls `tcp_write()` with the clipped length.
-When no byte space is free, the length is 0 and `tcp_write()` returns `ERR_OK` without
-queuing anything (`tcp_out.c:316–317`). If the write is not complete, the application
+When no byte space is free, the length is 0: `tcp_write_checks()` accepts it
+(`tcp_out.c:316–317`), `tcp_write()` continues (`tcp_out.c:404–407`), no phase queues
+anything for a zero length, and `ERR_OK` is returned. If the write is not complete, the application
 thread releases the core lock and blocks on a semaphore (`api_msg.c:1672–1677`).
 
-The rest of the write is continued by the stack, not by the application thread. When an
+The remainder of a pending write is continued by the stack. When an
 ACK acknowledges new data, `tcp_input()` adds the acknowledged bytes to `snd_buf`
 (`tcp_in.c:1248`) and then calls the PCB's sent callback (`tcp_in.c:402`). For a netconn
 that callback is `sent_tcp()` (`api_msg.c:463`), which calls `do_writemore()` again,
 inside `tcpip_thread`, whenever a write is pending (`api_msg.c:348–357`); the slow timer's
 poll callback does the same (`api_msg.c:307–315`). The application thread is woken only
-when its whole write has been queued or an error ends it. With 4096-byte writes,
-therefore, most refills of the buffer after an ACK happen inside `tcpip_thread` while it
-processes that ACK; the application thread runs again only between writes.
+when its whole write has been queued or an error ends it. Each *new* write, however,
+starts in the application thread and fills whatever byte space is free at that moment. So
+the buffer is refilled by both threads: the remainder of a pending write inside
+`tcpip_thread`, and each new 4096-byte write — two to eight per buffer on this ladder — from
+the application thread. How much each contributes depends on scheduling, which the source
+does not determine.
 
 **`ERR_MEM`.** `tcp_write()` returns `ERR_MEM` when the requested length exceeds `snd_buf`
 (`tcp_out.c:321–325`), when the pbuf queue is already at `TCP_SND_QUEUELEN`
@@ -527,8 +533,10 @@ states from `/proc/stat` — and writes their change since the previous iteratio
 therefore an amount *per observation interval*. When an iteration runs late, the next row
 covers a longer interval: no execution or waiting time is lost, only time resolution. Row
 timestamps are whole seconds (truncated iteration start times), so an interval's length is
-known only to about ±1 s. These are the Ubuntu VM's own accounting quantities; inside a
-virtual machine they do not measure physical CPU use.
+known only to about ±1 s. The analysis uses only rows that lie between the attempt's
+`iperf -c` and its stop command, so idle seconds before and after the transfer do not dilute
+the rates. These are the Ubuntu VM's own accounting quantities; inside a virtual machine
+they do not measure physical CPU use.
 
 ---
 
@@ -707,10 +715,13 @@ attempt.
   the window carries exactly two buffers (e.g. `fa_P1L2500_r1_a1`). This is the detector
   artefact predicted in `11` N16.
 - **16 attempts at 0 ms** (all 12 PC-L1/PC-L2 runs and 4 of 6 PC-L0 runs) contain interior
-  dips to 46–78 % of the run median. Their cause is not identified (§6.5). The host
+  dips: each has at least one flagged interior bin (29 interior bins in all, at 55.6–79.9 %
+  of the run median). Eight further flags at 0 ms fall in the connection's last bin, the
+  same trailing-bin artefact as at 500 ms. The cause of the interior dips is not identified
+  (§6.5). The host
   telemetry does not single them out: the monitor's loop ran late through most of every
-  0-ms run, and late intervals overlapped 25 of the 35 flagged bins but also 182 of the
-  184 unflagged bins of the same runs (`results_tables.md`, telemetry section).
+  0-ms run, and late intervals overlapped 25 of the 37 flagged bins but also 182 of the
+  184 unflagged bins of the same runs (`results_tables.md`, N8 section).
 
 No main-grid or pinning attempt at 50–200 ms was flagged.
 
@@ -766,7 +777,7 @@ boundaries, so the assumption is consistent with the data there but not shown by
 
 Resolution limits both columns. Ping prints three significant digits, so probes have
 0.1-ms resolution below 100 ms and 1-ms resolution from 100 ms up, and the median of nine
-1-ms readings is itself a multiple of 0.5 ms. The window's buffer count is uncertain by
+1-ms readings is itself a whole millisecond. The window's buffer count is uncertain by
 about one buffer at its edges, which corresponds to about 0.05 ms of cycle at 50 ms,
 0.2 ms at 100 ms and 0.7 ms at 200 ms. The 1.2–1.5-ms excess at 200 ms is therefore within
 about twice the combined resolution, and the per-run spread at 100 and 200 ms (0.8–2.3 ms)
@@ -843,26 +854,27 @@ Other window quantities (guest `[3,60)`):
 | byte space free, % of window samples | 94.87 | 95.96 | 96.43 |
 | `snd_buf` ≥ 4096 B, % of window samples | 81.8 | 95.9 | 96.4 |
 | mean bytes in flight (window) | 4415 | 4712 | 5349 |
-| QEMU execution time, ms per wall-clock s (per-run range) | 899–918 | 897–918 | 892–911 |
-| QEMU run-delay, ms per wall-clock s (per-run range) | 149–161 | 142–154 | 136–156 |
+| QEMU execution time, ms per wall-clock s of transfer (per-run range) | 943–952 | 944–957 | 926–950 |
+| QEMU run-delay, ms per wall-clock s of transfer (per-run range) | 155–169 | 152–160 | 141–163 |
 
 - **Goodput** did not increase with the buffer. The L2 mean is 7 % below L0's, a
   difference of about 1.2–1.6 run-to-run SDs that six runs do not resolve. CV was
   4.6–6.5 %, ten times the main grid's.
 - **Byte space** was free in about 95 % of samples, usually enough for a whole 4096-byte
   write; bytes in flight averaged 4.4–5.3 kB, 16–54 % of the buffer.
-- **Emulator execution time.** Summed over QEMU's threads and normalized by elapsed
-  wall-clock time, QEMU executed about 0.89–0.92 CPU-seconds per second in every run, with
-  no trend across buffer sizes. (The Alpha draft reported 0.93–1.79 CPU-s/s and a trend
+- **Emulator execution time.** Summed over QEMU's threads and normalized by the
+  wall-clock length of the transfer period, QEMU executed 0.93–0.96 CPU-seconds per second
+  in every run, with no trend across buffer sizes. (The Alpha draft reported 0.93–1.79 CPU-s/s and a trend
   with buffer size. Those were medians of per-interval amounts, not rates; at 0 ms many
   intervals were 2–5 s long. `05` row 21.)
 - **Monitor lateness.** In every 0-ms run the monitor's 1-s loop ran late: 11–18 late
-  intervals per run, the longest 4–5 s, covering 51–82 % of the monitored time, with 23–36
+  intervals per run, the longest 4–5 s, covering 57–87 % of the transfer period, with 23–36
   whole-second stamps absent. The largest QEMU run-delay recorded in one row was
   578–796 ms, but those rows covered 2–5 s; normalized by interval length, the per-interval
-  peak was 179–380 ms/s and the run average 136–161 ms/s.
-- **VM accounting.** The VM's `/proc/stat` CPU states summed to 54–61 % of
-  2 vCPU × wall-clock time in the 0-ms runs, against 83–91 % in the runs with added delay.
+  peak was 179–380 ms/s and the transfer-period average 141–169 ms/s.
+- **VM accounting.** The VM's `/proc/stat` CPU states summed to 52–59 % of
+  2 vCPU × wall-clock time during the 0-ms transfers, against 83–91 % in the runs with added
+  delay.
   The reason is not identified. One possible reading is that the VM's virtual CPUs were
   not running for part of that time; no steal time is reported and this was not verified.
 
@@ -947,9 +959,9 @@ means at most 5.2 % of samples, per-run maximum 6.6 %), it is **not occupied-but
 (no window sample had unsent data, §6.4), and it is **occupied by sent data released at
 the acknowledgement pace**. The congestion window and the receiver window are excluded as
 the binding limit by sampled state. Retransmission is not indicated (§6.2). Host or
-emulator saturation is not indicated either: QEMU executed 0.05–0.43 CPU-seconds per
-wall-clock second in these runs, and the largest per-interval run-delay was 174 ms in a
-1-s interval. Low CPU time is weak evidence on its own (queue-count audit K5), so this is
+emulator saturation is not indicated either: in the main grid QEMU executed 55–455 ms of
+CPU time per wall-clock second of transfer, and the largest run-delay was 163 ms in a 1-s
+interval. Low CPU time is weak evidence on its own (queue-count audit K5), so this is
 "not indicated", not "excluded".
 
 This is the documented `W/RTT` window limit [RFC 7323 §1; Semke et al. 1998], observed
@@ -967,7 +979,7 @@ mechanism, and it depends on the sampled state being representative between samp
 | Segment pool (`MEMP_NUM_TCP_SEG`) | not sampled | No evidence either way |
 | Retransmission | `nrtx > 0` never observed; qdisc drop deltas 0, but on the host→guest (ACK) direction only | No activity observed; an activity indicator, not a count (`11` N10) |
 | Application supply | "byte space free" cell means ≤ 5.2 % (per-run max 6.6 %) | The buffer is rarely left with free space; free space is not evidence of application limitation (§6.6) |
-| Host/emulator CPU | QEMU 53–434 ms per wall-clock s; run-delay ≤ 174 ms per 1-s interval | Not indicated in the main grid |
+| Host/emulator CPU | QEMU 55–455 ms per wall-clock s of transfer; run-delay ≤ 163 ms per 1-s interval (main grid) | Not indicated in the main grid |
 
 ### 6.3 The per-cycle excess over the ping reference
 
@@ -980,11 +992,11 @@ combined resolution of the ping readings and the window count.
 What the excess contains is not identified. The reference and the cycle differ in more
 than one way: ping is a small ICMP packet measured on an idle path before the transfer,
 while the cycle includes the guest's processing of full-size segments and of ACKs, the
-refill of the buffer, the host's ACK generation, and the emulation of all of this. Source
-reading (§2.2) narrows one candidate: with 4096-byte writes most refills happen inside
-`tcpip_thread` while it processes the ACK, so the application thread's rescheduling enters
-only between writes. The guest-side "byte space free" share falls with delay, from 3–5 %
-at 50 ms to under 0.5 % at 500 ms, which is the direction expected if free space after
+refill of the buffer, the host's ACK generation, and the emulation of all of this. The
+source does not narrow these: each new write starts in the application thread (§2.2), so
+its rescheduling can enter each cycle two to eight times per buffer, alongside the
+continuation of pending writes inside `tcpip_thread`. The guest-side "byte space free"
+share falls with delay, from 1.4–5.2 % at 50 ms to under 0.5 % at 500 ms, which is the direction expected if free space after
 each ACK lasts a roughly fixed time. But that share is on the guest clock and the cycle on
 the host clock, and they are not aligned (§4.4), so no decomposition is attempted.
 **Status: INCONCLUSIVE** for the origin of the excess; **SUPPORTED** for the main
@@ -1037,19 +1049,19 @@ is rarely exhausted and more buffer does not help. **Status: SUPPORTED** (as a r
 
 **Not identified:** what does limit the sender. The emulated CPU, host scheduling, and the
 host and guest packet paths are all candidates, and the data do not separate them. QEMU's
-execution time of about 0.9 CPU-seconds per wall-clock second is consistent with an
+execution time of 0.93–0.96 CPU-seconds per wall-clock second is consistent with an
 emulator execution thread that is close to fully busy, but the figure is summed over all
 QEMU threads and accounted by a virtualized kernel, so it does not establish a CPU
 bottleneck. **Status: INCONCLUSIVE.**
 
-**Throughput dips and host telemetry.** The 16 interior N8 flags at 0 ms mark real dips in
-host goodput. The host telemetry cannot attribute them. The monitor's loop ran late
+**Throughput dips and host telemetry.** The 29 interior N8 flags in 16 of the 18 0-ms runs
+mark real dips in host goodput (the 8 last-bin flags are the trailing-bin artefact). The host telemetry cannot attribute them. The monitor's loop ran late
 through most of every 0-ms run, in flagged and unflagged runs alike, so almost every 5-s
 bin overlaps a late interval (§5.1) and the co-occurrence carries no information about
 individual dips. A late monitor iteration shows only that the monitor process did not
 complete its loop on time. It does not show whether the VM as a whole was descheduled by
 the hypervisor, whether processes inside the VM competed for its two virtual CPUs (QEMU
-alone used about 0.9 CPU-s/s and the receiver processed about 30 Mbit/s), or both; the
+alone used about 0.95 CPU-s/s and the receiver processed about 30 Mbit/s), or both; the
 lateness may be a consequence of the 0-ms load rather than an independent disturbance.
 The Alpha draft's wording that the dips "coincide with host stalls" is withdrawn (`05`
 row 22). **Status: INCONCLUSIVE** for the cause of the dips.
@@ -1113,7 +1125,7 @@ itself identify a different cause.
   goodput nor the per-cycle excess estimates real hardware.
 - **Host telemetry is the VM's own accounting.** `hostmon.py` records per-interval amounts
   whose interval length is known only to about ±1 s, and the VM's `/proc/stat` accounted
-  for only 54–91 % of wall-clock CPU time depending on the regime. Execution and run-delay
+  for only 52–91 % of wall-clock CPU time depending on the regime. Execution and run-delay
   figures inside the VM do not measure physical CPU use or show whether the VM itself was
   descheduled.
 - **Unexplained dips.** Goodput dips at 0 ms, and earlier host-side collapses (`11` N12,
@@ -1166,8 +1178,10 @@ itself identify a different cause.
 
 ### 7.5 Process
 
-- **N8 artefact.** The N8 detector flags the 500-ms trailing bin (§5.1). This is harmless
-  here because flags never exclude data, but the detector is not reliable at 500 ms.
+- **N8 artefact.** The N8 detector flags the connection's last bin, which holds the rows
+  after the dual-clock stop: the only flag in 4 runs at 500 ms and 8 of the 37 flags at
+  0 ms (§5.1). This is harmless here because flags never exclude data, but the detector's
+  last bin is not reliable, and dip depths must be read from interior bins.
 - **Host intrusion.** One host-side `git add` intruded on a transfer window (§5.1).
 - **Connection identity.** In the 114 attempts the host connection was not cross-checked
   against the guest's socket; the `alpha-1.1` cross-check exists only prospectively and has

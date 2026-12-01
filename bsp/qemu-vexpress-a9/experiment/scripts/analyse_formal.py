@@ -50,6 +50,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import host_window  # noqa: E402
+import interval_gate  # noqa: E402
 
 EXP = os.path.dirname(HERE)
 ROOT = os.path.abspath(os.path.join(EXP, "..", "..", ".."))
@@ -64,6 +65,7 @@ OUT_DEFAULT = os.path.join(ROOT, "docs", "tfg_alpha", "results")
 HOST_NCPU = 2
 USER_HZ = 100
 WIN_S = 57
+PROTOCOL = "alpha-1"           # set in main() from the collector rows
 T975 = {1: 12.706, 2: 4.303, 3: 3.182, 4: 2.776, 5: 2.571, 6: 2.447, 7: 2.365}
 BUF = {"L0": 8196, "L1": 16384, "L2": 32768, "STOCK": 8196, "PINNED": 8196}
 LABEL = {"app": "byte space free", "unsent": "bytes exhausted, unsent queued",
@@ -126,53 +128,86 @@ def ping_probes(adir):
     return t
 
 
-def hostmon(adir):
+def read_meta(adir):
+    m = {}
+    for line in open(os.path.join(adir, "meta.txt")):
+        if "=" in line:
+            k, v = line.rstrip("\n").split("=", 1)
+            m[k] = v
+    return m
+
+
+def hostmon(adir, meta):
     """hostmon.py writes, per loop iteration, the change of cumulative /proc
     counters since the previous iteration. A row is therefore an amount per
     OBSERVATION INTERVAL. The loop aims at 1 s but an iteration that runs late
     simply covers a longer interval: no execution or wait time is lost, only
     time resolution. Interval length is known only from the integer `unix`
-    stamps (truncated iteration start times, +-1 s per interval). The first
-    row is excluded from totals because its interval start is not recorded."""
+    stamps (truncated iteration start times, +-1 s per interval).
+    Everything here is restricted to the TRANSFER PERIOD: rows whose interval
+    lies between the attempt's `iperf -c` (meta client_cmd_unix) and its stop
+    command (meta stop_cmd_unix), so idle monitor seconds before and after the
+    transfer do not dilute the rates. Row i covers (u[i-1], u[i]]."""
     rows = read_csv(os.path.join(adir, "hostmon.csv"))
     u = [int(r["unix"]) for r in rows]
-    du = [b - a for a, b in zip(u, u[1:])]
-    ex = [float(r["qemu_exec_ms"]) for r in rows]
-    rd = [float(r["qemu_rundelay_ms"]) for r in rows]
-    span = u[-1] - u[0]
-    jf = sum(sum(int(r[k]) for k in ("cpu_user", "cpu_nice", "cpu_sys", "cpu_idle", "cpu_iowait", "cpu_irq",
-                                     "cpu_softirq", "cpu_steal")) for r in rows[1:])
-    late = [(u[i], u[i + 1]) for i in range(len(du)) if du[i] > 1]
+    lo, hi = int(float(meta["client_cmd_unix"])) + 1, int(float(meta["stop_cmd_unix"]))
+    idx = [i for i in range(1, len(rows)) if u[i - 1] >= lo and u[i] <= hi]
+    du = {i: u[i] - u[i - 1] for i in idx}
+    ex = {i: float(rows[i]["qemu_exec_ms"]) for i in idx}
+    rd = {i: float(rows[i]["qemu_rundelay_ms"]) for i in idx}
+    span = float(sum(du.values()))
+    jf = sum(sum(int(rows[i][k]) for k in ("cpu_user", "cpu_nice", "cpu_sys", "cpu_idle", "cpu_iowait", "cpu_irq",
+                                           "cpu_softirq", "cpu_steal")) for i in idx)
+    late = [(u[i - 1], u[i]) for i in range(1, len(rows)) if u[i] - u[i - 1] > 1]   # all, for bin overlap
+    late_t = [i for i in idx if du[i] > 1]
     return dict(
         # as recorded: amounts per observation interval (not per second)
-        qemu_exec_ms_per_interval_median=st.median(ex), qemu_rundelay_ms_per_interval_max=max(rd),
-        # normalized: run total over the monitored wall span
-        qemu_exec_ms_per_s=sum(ex[1:]) / span, qemu_rundelay_ms_per_s=sum(rd[1:]) / span,
+        qemu_exec_ms_per_interval_median=st.median(ex.values()), qemu_rundelay_ms_per_interval_max=max(rd.values()),
+        # normalized: transfer-period total over the transfer-period wall span
+        qemu_exec_ms_per_s=sum(ex.values()) / span, qemu_rundelay_ms_per_s=sum(rd.values()) / span,
         # interval-normalized peak (stamp resolution 1 s)
-        qemu_rundelay_ms_per_s_peak=max(rd[i + 1] / du[i] for i in range(len(du))),
-        hostmon_span_s=span, hostmon_intervals=len(du), hostmon_late_intervals=len(late),
-        hostmon_absent_seconds=sum(d - 1 for d in du if d > 1), hostmon_max_interval_s=max(du),
-        hostmon_late_share=sum(b - a for a, b in late) / float(span),
+        qemu_rundelay_ms_per_s_peak=max(rd[i] / du[i] for i in idx),
+        hostmon_span_s=span, hostmon_intervals=len(idx), hostmon_late_intervals=len(late_t),
+        hostmon_absent_seconds=sum(du[i] - 1 for i in late_t), hostmon_max_interval_s=max(du.values()),
+        hostmon_late_share=sum(du[i] for i in late_t) / span,
         procstat_accounted_frac=jf / float(HOST_NCPU * USER_HZ * span),
         _late_intervals=late)
 
 
-def n8_bins_vs_late(adir, r, late):
-    """Host-clock only. Which 5-s N8 bins (starts 3, 8, ... over the whole
-    connection, as in the collector) overlap a late monitor interval? The
-    connection origin in wall time is taken from the first per-second row's
-    print stamp (1-s resolution), so overlaps are approximate to +-1 s."""
-    rows = [l.strip().split(",") for l in open(os.path.join(adir, "host_iperf.csv")) if l.strip()]
-    first = next(x for x in rows if len(x) >= 9)
-    end = float(first[6].split("-")[1])
-    t0 = datetime.datetime.strptime(first[0], "%Y%m%d%H%M%S").timestamp() - end
-    m = re.search(r"bin_start_seconds=\[([0-9, ]+)\]", r["anomaly_reason"] or "")
-    flagged = set(int(x) for x in m.group(1).split(",")) if m else set()
-    res = dict(n8_bins_flagged=0, n8_bins_flagged_overlap_late=0, n8_bins_unflagged=0,
-               n8_bins_unflagged_overlap_late=0)
-    for b in range(3, int(float(r["host_conn_duration_s"])), 5):
-        ov = any(s < t0 + b + 5 and e > t0 + b for s, e in late)
-        k = "flagged" if b in flagged else "unflagged"
+def n8_bins(adir, r, late):
+    """Host-clock only. Rebuilds the collector's N8 bins with its own code
+    (interval_gate: 5-s bins of the per-second rows from t = 3 over the whole
+    connection, the last bin possibly shorter) and asserts that the flagged
+    bins equal the recorded ones. Reports the depth (% of run median) of
+    INTERIOR flagged bins separately from the LAST bin, which contains the
+    rows after the dual-clock stop (the trailing-bin artefact, `11` N16), and
+    which bins overlap a late monitor interval. The connection origin in wall
+    time comes from the first per-second row's print stamp (1-s resolution),
+    so overlaps are approximate to +-1 s."""
+    conns = interval_gate.load_connections(os.path.join(adir, "host_iperf.csv"))
+    assert len(conns) == 1, adir
+    rows = list(conns.values())[0]
+    verdict, reason, d = interval_gate.gate(rows)
+    kept = [x for x in rows if x[1] >= interval_gate.DEFAULT_DISCARD]
+    B = interval_gate.DEFAULT_BIN
+    bins = [(int(kept[i][1]), len(kept[i:i + B])) for i in range(0, len(kept), B)]
+    assert len(bins) == d["n_bins"], adir
+    pct = {t: p for _, t, _, p in d["depressed"]}
+    m = re.search(r"bin_start_seconds=\[([0-9, ]+)\]", r["n8_reason"] or "")
+    assert set(pct) == (set(int(x) for x in m.group(1).split(",")) if m else set()), adir
+    first = next(l.strip().split(",") for l in open(os.path.join(adir, "host_iperf.csv"))
+                 if len(l.strip().split(",")) >= 9)
+    t0 = datetime.datetime.strptime(first[0], "%Y%m%d%H%M%S").timestamp() - float(first[6].split("-")[1])
+    last = bins[-1][0]
+    res = dict(n8_bins_total=len(bins), n8_bins_flagged=0, n8_bins_flagged_overlap_late=0, n8_bins_unflagged=0,
+               n8_bins_unflagged_overlap_late=0, n8_flagged_interior=sum(1 for t in pct if t != last),
+               n8_flagged_last_bin=int(last in pct),
+               n8_interior_min_pct=min([p for t, p in pct.items() if t != last], default=float("nan")),
+               n8_interior_max_pct=max([p for t, p in pct.items() if t != last], default=float("nan")),
+               n8_location=("" if not pct else ("trailing_bin_only" if set(pct) == {last} else "interior")))
+    for t, n in bins:
+        ov = any(s < t0 + t + n and e > t0 + t for s, e in late)
+        k = "flagged" if t in pct else "unflagged"
         res["n8_bins_" + k] += 1
         res["n8_bins_%s_overlap_late" % k] += int(ov)
     return res
@@ -199,20 +234,6 @@ def window_quantization(adir, buf):
         out["cycle_bound_lo_ms"] = WIN_S * 1000.0 / (n + 1)
         out["cycle_bound_hi_ms"] = WIN_S * 1000.0 / (n - 1)
     return out
-
-
-def n8_location(r):
-    """Descriptive: does every flagged N8 bin start in the run's last 5 s bin?"""
-    a = r["anomaly_reason"]
-    if not a:
-        return ""
-    m = re.search(r"bin_start_seconds=\[([0-9, ]+)\]", a)
-    starts = [int(x) for x in m.group(1).split(",")] if m else []
-    dur = float(r["host_conn_duration_s"])
-    last_bin_start = 3 + 5 * ((int(dur) - 3 - 1) // 5)   # bins of 5 s from t=3 over whole seconds
-    if starts and all(s >= last_bin_start for s in starts):
-        return "trailing_bin_only"
-    return "interior"
 
 
 def mean_sd(xs):
@@ -247,7 +268,7 @@ def build(out):
             zero_rows=int(r["goodput_window_zero_rows"]), whole_conn_mbps=float(r["ubuntu_avg_mbps"]),
             host_conn_s=float(r["host_conn_duration_s"]), guest_span_s=float(r["guest_span_s"]),
             span_ratio=float(r["guest_host_span_ratio"]), n8_verdict=r["n8_verdict"],
-            n8_location=n8_location(r), measured_rtt_ms_registered=float(r["measured_rtt_ms"]),
+            measured_rtt_ms_registered=float(r["measured_rtt_ms"]),
             ping_probe_median_ms=st.median(pr[1:]) if len(pr) > 1 else float("nan"),
             ping_first_probe_ms=pr[0] if pr else float("nan"),
             dump_snd_queuelen_max=d["snd_queuelen_max"], dump_nrtx_max=d["nrtx_max"],
@@ -256,10 +277,10 @@ def build(out):
             dump_cwnd_min=d["cwnd_min"], qdisc_delta_packets=int(r["qdisc_delta_packets"]),
             stop_met_last=r["stop_met_last"])
         row.update(w)
-        hm = hostmon(adir)
+        hm = hostmon(adir, read_meta(adir))
         late = hm.pop("_late_intervals")
         row.update(hm)
-        row.update(n8_bins_vs_late(adir, r, late))
+        row.update(n8_bins(adir, r, late))
         buf = BUF[row["config"]]
         row.update(window_quantization(adir, buf))
         assert row["win_buffers"] * buf == row["goodput_bytes"], L["run_id"]
@@ -324,8 +345,12 @@ def build(out):
                       "implied_cycle_ms", "cycle_bound_lo_ms", "win_buffers"):
                 c[k + "_cellmin"] = min(r[k] for r in acc)
             for k in ("n8_bins_flagged", "n8_bins_flagged_overlap_late", "n8_bins_unflagged",
-                      "n8_bins_unflagged_overlap_late"):
+                      "n8_bins_unflagged_overlap_late", "n8_flagged_interior", "n8_flagged_last_bin"):
                 c[k + "_total"] = sum(r[k] for r in acc)
+            ip = [r[k] for r in acc for k in ("n8_interior_min_pct", "n8_interior_max_pct")
+                  if not math.isnan(r[k])]
+            c["n8_interior_pct_min"] = min(ip) if ip else float("nan")
+            c["n8_interior_pct_max"] = max(ip) if ip else float("nan")
             c["guest_span_s_cellmax"] = max(r["guest_span_s"] for r in acc)
             c["win_unsent_nonzero_total"] = sum(r["win_unsent_nonzero"] for r in acc)
             c["dump_unsent_nonempty_total"] = sum(r["dump_unsent_nonempty"] for r in acc)
@@ -484,7 +509,7 @@ def tables(cells, runs, out):
     L = ["# Alpha formal results — generated tables",
          "",
          "Generated by `bsp/qemu-vexpress-a9/experiment/scripts/analyse_formal.py` from the committed",
-         "ledger, collector rows and raw attempt files. Protocol `alpha-1`. Do not edit by hand.",
+         "ledger, collector rows and raw attempt files. Protocol `%s`. Do not edit by hand." % PROTOCOL,
          "",
          "## Coverage per cell",
          "",
@@ -559,7 +584,8 @@ def tables(cells, runs, out):
           " INTERVAL. The loop aims at 1 s; an iteration that runs late covers a longer interval (no time is lost, only"
           " resolution). Late intervals = stamp difference > 1 s; absent stamps = whole seconds with no row. Normalized"
           " rate = run total / monitored wall span. Peak = max over intervals of amount / stamp difference (1-s stamp"
-          " resolution). QEMU figures are summed over all QEMU threads. /proc/stat accounted = jiffies of all CPU states"
+          " resolution). Everything is restricted to the transfer period (rows between `iperf -c` and the stop command)."
+          " QEMU figures are summed over all QEMU threads. /proc/stat accounted = jiffies of all CPU states"
           " / (2 vCPU × 100 Hz × span). All ranges are per-run min–max within the cell.", "",
           "| Cell | late intervals | absent stamps | longest interval (s) | late share of span | QEMU exec, per-interval median (ms/interval) | QEMU exec, normalized (ms/s) | QEMU run-delay, per-interval max (ms/interval) | QEMU run-delay, peak (ms/s) | QEMU run-delay, normalized (ms/s) | /proc/stat accounted |",
           "|---|---|---|---|---|---|---|---|---|---|---|"]
@@ -574,12 +600,20 @@ def tables(cells, runs, out):
             c["qemu_rundelay_ms_per_s_peak_cellmin"], c["qemu_rundelay_ms_per_s_peak_cellmax"],
             c["qemu_rundelay_ms_per_s_cellmin"], c["qemu_rundelay_ms_per_s_cellmax"],
             c["procstat_accounted_frac_cellmin"], c["procstat_accounted_frac_cellmax"]))
-    L += ["", "N8 5-s bins overlapping a late monitor interval (host wall clock, ±1 s): cells with any late interval.", "",
-          "| Cell | flagged bins overlapping / flagged | unflagged bins overlapping / unflagged |", "|---|---|---|"]
+    L += ["", "## N8 bins (the collector's own binning, `interval_gate.py`)", "",
+          "Flagged bins split into interior bins and the connection's LAST bin, which holds the rows after the"
+          " dual-clock stop (trailing-bin artefact, `11` N16). Depth = bin mean as % of the run median. Overlap = bins"
+          " overlapping a late monitor interval anywhere in the monitored span (host wall clock, ±1 s).", "",
+          "| Cell | flagged runs | flagged bins: interior / last bin | interior depth (% of median) | flagged bins overlapping late / flagged | unflagged bins overlapping late / unflagged |",
+          "|---|---|---|---|---|---|"]
     for c in cells:
-        if c["hostmon_late_intervals_total"]:
-            L.append("| %s | %d / %d | %d / %d |" % (c["cell_id"], c["n8_bins_flagged_overlap_late_total"],
-                     c["n8_bins_flagged_total"], c["n8_bins_unflagged_overlap_late_total"], c["n8_bins_unflagged_total"]))
+        if c["n8_bins_flagged_total"] or c["hostmon_late_intervals_total"]:
+            dep = ("%.1f–%.1f" % (c["n8_interior_pct_min"], c["n8_interior_pct_max"])
+                   if not math.isnan(c["n8_interior_pct_min"]) else "—")
+            L.append("| %s | %d | %d / %d | %s | %d / %d | %d / %d |" % (
+                c["cell_id"], c["n8_trailing_only"] + c["n8_interior"], c["n8_flagged_interior_total"],
+                c["n8_flagged_last_bin_total"], dep, c["n8_bins_flagged_overlap_late_total"], c["n8_bins_flagged_total"],
+                c["n8_bins_unflagged_overlap_late_total"], c["n8_bins_unflagged_total"]))
     open(os.path.join(out, "results_tables.md"), "w").write("\n".join(L) + "\n")
 
 
@@ -600,6 +634,8 @@ def main():
         ATT = os.path.join(RAW, dataset, "attempts")
         LEDGER = os.path.join(RAW, dataset, "formal_attempts.csv")
         RESULTS = os.path.join(RAW, dataset, "results.csv")
+    global PROTOCOL
+    PROTOCOL = ",".join(sorted({r["protocol_version"] for r in read_csv(RESULTS)})) or "unknown"
     runs, cells = build(out)
     acc = [r for r in runs if r["validity_class"] in ("VALID_NORMAL", "VALID_ANOMALOUS")]
     ref = lambda lvl, dl: st.mean(r["buf_over_rtt_mbps"] for r in acc if r["cell_id"] == "P1-%s-%03d" % (lvl, dl))
@@ -629,8 +665,9 @@ def main():
     tables(cells, runs, out)
     pc = [r for r in acc if r["set"] == "platform"]
     oth = [r for r in acc if r["set"] != "platform"]
+    mg = [r for r in acc if r["set"] == "main"]
     rng = lambda rr, k: [round(min(r[k] for r in rr), 3), round(max(r[k] for r in rr), 3)]
-    summ = dict(protocol_version="alpha-1", dataset=dataset, runs=len(runs), accepted=len(acc),
+    summ = dict(protocol_version=PROTOCOL, dataset=dataset, runs=len(runs), accepted=len(acc),
                 classes={k: sum(1 for r in runs if r["validity_class"] == k) for k in
                          ("VALID_NORMAL", "VALID_ANOMALOUS", "INVALID", "ABORTED_PREMEASUREMENT")},
                 cells=len(cells), cells_complete=sum(1 for c in cells if c["n"] == 6),
@@ -655,12 +692,22 @@ def main():
                                   longest_interval_s=rng(pc, "hostmon_max_interval_s"),
                                   late_share=rng(pc, "hostmon_late_share"),
                                   procstat_accounted_frac=rng(pc, "procstat_accounted_frac")),
+                    main=dict(qemu_exec_ms_per_s=rng(mg, "qemu_exec_ms_per_s"),
+                              qemu_rundelay_ms_per_s_peak=rng(mg, "qemu_rundelay_ms_per_s_peak"),
+                              qemu_rundelay_ms_per_interval_max=rng(mg, "qemu_rundelay_ms_per_interval_max")),
                     main_and_pinning=dict(qemu_exec_ms_per_s=rng(oth, "qemu_exec_ms_per_s"),
                                           qemu_rundelay_ms_per_s_peak=rng(oth, "qemu_rundelay_ms_per_s_peak"),
                                           runs_with_late_interval=sum(1 for r in oth if r["hostmon_late_intervals"]),
                                           longest_interval_s=max(r["hostmon_max_interval_s"] for r in oth),
                                           procstat_accounted_frac=rng(oth, "procstat_accounted_frac")),
-                    n8_bins_platform=dict(flagged=sum(r["n8_bins_flagged"] for r in pc),
+                    n8_bins_platform=dict(flagged_interior=sum(r["n8_flagged_interior"] for r in pc),
+                                          flagged_last_bin=sum(r["n8_flagged_last_bin"] for r in pc),
+                                          runs_with_interior_flag=sum(1 for r in pc if r["n8_flagged_interior"]),
+                                          interior_depth_pct=[round(min(x for r in pc for x in (r["n8_interior_min_pct"],)
+                                                                        if not math.isnan(x)), 1),
+                                                              round(max(x for r in pc for x in (r["n8_interior_max_pct"],)
+                                                                        if not math.isnan(x)), 1)],
+                                          flagged=sum(r["n8_bins_flagged"] for r in pc),
                                           flagged_overlap_late=sum(r["n8_bins_flagged_overlap_late"] for r in pc),
                                           unflagged=sum(r["n8_bins_unflagged"] for r in pc),
                                           unflagged_overlap_late=sum(r["n8_bins_unflagged_overlap_late"] for r in pc))),

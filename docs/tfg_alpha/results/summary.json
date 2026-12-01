@@ -86,16 +86,16 @@
  "host_telemetry": {
   "platform": {
    "qemu_exec_ms_per_s": [
-    892.448,
-    918.053
+    925.667,
+    956.754
    ],
    "qemu_exec_ms_per_interval_median": [
-    925.5,
-    1787.25
+    935.8,
+    2871.5
    ],
    "qemu_rundelay_ms_per_s": [
-    135.741,
-    161.481
+    141.027,
+    168.878
    ],
    "qemu_rundelay_ms_per_s_peak": [
     179.3,
@@ -118,32 +118,53 @@
     5
    ],
    "late_share": [
-    0.507,
-    0.818
+    0.567,
+    0.871
    ],
    "procstat_accounted_frac": [
-    0.543,
-    0.615
+    0.521,
+    0.59
+   ]
+  },
+  "main": {
+   "qemu_exec_ms_per_s": [
+    55.331,
+    455.157
+   ],
+   "qemu_rundelay_ms_per_s_peak": [
+    16.7,
+    162.7
+   ],
+   "qemu_rundelay_ms_per_interval_max": [
+    16.7,
+    162.7
    ]
   },
   "main_and_pinning": {
    "qemu_exec_ms_per_s": [
-    53.483,
-    434.322
+    54.029,
+    455.157
    ],
    "qemu_rundelay_ms_per_s_peak": [
-    18.2,
+    15.7,
     174.4
    ],
    "runs_with_late_interval": 2,
    "longest_interval_s": 2,
    "procstat_accounted_frac": [
-    0.831,
-    0.915
+    0.827,
+    0.914
    ]
   },
   "n8_bins_platform": {
-   "flagged": 35,
+   "flagged_interior": 29,
+   "flagged_last_bin": 8,
+   "runs_with_interior_flag": 16,
+   "interior_depth_pct": [
+    55.6,
+    79.9
+   ],
+   "flagged": 37,
    "flagged_overlap_late": 25,
    "unflagged": 184,
    "unflagged_overlap_late": 182

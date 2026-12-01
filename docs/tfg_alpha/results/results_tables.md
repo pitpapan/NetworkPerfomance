@@ -159,36 +159,40 @@ Per-second rows in [3,60) that are exact multiples of `TCP_SND_BUF`, and the num
 
 ## Host telemetry (hostmon.py, 1-s loop; the Ubuntu VM's own accounting)
 
-A hostmon row is the change of cumulative counters since the previous row, i.e. an amount per OBSERVATION INTERVAL. The loop aims at 1 s; an iteration that runs late covers a longer interval (no time is lost, only resolution). Late intervals = stamp difference > 1 s; absent stamps = whole seconds with no row. Normalized rate = run total / monitored wall span. Peak = max over intervals of amount / stamp difference (1-s stamp resolution). QEMU figures are summed over all QEMU threads. /proc/stat accounted = jiffies of all CPU states / (2 vCPU × 100 Hz × span). All ranges are per-run min–max within the cell.
+A hostmon row is the change of cumulative counters since the previous row, i.e. an amount per OBSERVATION INTERVAL. The loop aims at 1 s; an iteration that runs late covers a longer interval (no time is lost, only resolution). Late intervals = stamp difference > 1 s; absent stamps = whole seconds with no row. Normalized rate = run total / monitored wall span. Peak = max over intervals of amount / stamp difference (1-s stamp resolution). Everything is restricted to the transfer period (rows between `iperf -c` and the stop command). QEMU figures are summed over all QEMU threads. /proc/stat accounted = jiffies of all CPU states / (2 vCPU × 100 Hz × span). All ranges are per-run min–max within the cell.
 
 | Cell | late intervals | absent stamps | longest interval (s) | late share of span | QEMU exec, per-interval median (ms/interval) | QEMU exec, normalized (ms/s) | QEMU run-delay, per-interval max (ms/interval) | QEMU run-delay, peak (ms/s) | QEMU run-delay, normalized (ms/s) | /proc/stat accounted |
 |---|---|---|---|---|---|---|---|---|---|---|
-| P1-L0-050 | 0–0 | 0–0 | 1 | 0.00–0.00 | 127–150 | 126–152 | 31–49 | 31–49 | 19–24 | 0.88–0.90 |
-| P1-L0-100 | 0–0 | 0–0 | 1 | 0.00–0.00 | 90–102 | 89–102 | 23–56 | 23–56 | 14–18 | 0.89–0.91 |
-| P1-L0-200 | 0–0 | 0–0 | 1 | 0.00–0.00 | 69–82 | 71–82 | 23–83 | 23–83 | 13–17 | 0.90–0.91 |
-| P1-L0-500 | 0–0 | 0–0 | 1 | 0.00–0.00 | 55–64 | 55–64 | 22–48 | 22–48 | 11–15 | 0.90–0.91 |
-| P1-L1-050 | 0–0 | 0–0 | 1 | 0.00–0.00 | 192–239 | 189–231 | 40–65 | 40–65 | 25–35 | 0.86–0.89 |
-| P1-L1-100 | 0–0 | 0–0 | 1 | 0.00–0.00 | 132–154 | 129–150 | 31–57 | 31–57 | 19–27 | 0.88–0.90 |
-| P1-L1-200 | 0–0 | 0–0 | 1 | 0.00–0.00 | 89–114 | 85–112 | 26–46 | 26–46 | 15–21 | 0.88–0.91 |
-| P1-L1-500 | 0–0 | 0–0 | 1 | 0.00–0.00 | 67–77 | 66–77 | 18–81 | 18–81 | 12–17 | 0.88–0.91 |
-| P1-L2-050 | 0–1 | 0–1 | 2 | 0.00–0.03 | 340–443 | 329–434 | 61–97 | 61–97 | 41–53 | 0.83–0.88 |
-| P1-L2-100 | 0–0 | 0–0 | 1 | 0.00–0.00 | 202–222 | 195–223 | 50–163 | 50–163 | 26–33 | 0.87–0.89 |
-| P1-L2-200 | 0–0 | 0–0 | 1 | 0.00–0.00 | 123–147 | 120–146 | 31–47 | 31–47 | 19–22 | 0.89–0.90 |
-| P1-L2-500 | 0–0 | 0–0 | 1 | 0.00–0.00 | 72–90 | 72–90 | 26–47 | 26–47 | 13–16 | 0.89–0.91 |
-| PC-L0-000 | 12–18 | 28–36 | 5 | 0.71–0.81 | 1049–1787 | 899–918 | 604–796 | 179–322 | 149–161 | 0.54–0.57 |
-| PC-L1-000 | 13–18 | 29–36 | 5 | 0.64–0.82 | 926–1700 | 897–918 | 578–736 | 208–331 | 142–154 | 0.57–0.60 |
-| PC-L2-000 | 11–17 | 23–32 | 5 | 0.51–0.72 | 929–1259 | 892–911 | 585–759 | 208–380 | 136–156 | 0.58–0.61 |
-| PN-PIN-050 | 0–0 | 0–0 | 1 | 0.00–0.00 | 140–152 | 136–183 | 34–174 | 34–174 | 19–37 | 0.86–0.89 |
-| PN-PIN-500 | 0–0 | 0–0 | 1 | 0.00–0.00 | 53–64 | 53–65 | 20–34 | 20–34 | 11–15 | 0.90–0.91 |
-| PN-STK-050 | 0–0 | 0–0 | 1 | 0.00–0.00 | 130–163 | 128–160 | 32–156 | 32–156 | 20–22 | 0.88–0.90 |
-| PN-STK-500 | 0–1 | 0–1 | 2 | 0.00–0.03 | 57–67 | 57–68 | 18–46 | 18–46 | 12–15 | 0.89–0.91 |
+| P1-L0-050 | 0–0 | 0–0 | 1 | 0.00–0.00 | 128–150 | 130–155 | 31–49 | 31–49 | 20–24 | 0.88–0.90 |
+| P1-L0-100 | 0–0 | 0–0 | 1 | 0.00–0.00 | 90–103 | 91–104 | 23–54 | 23–54 | 14–18 | 0.89–0.91 |
+| P1-L0-200 | 0–0 | 0–0 | 1 | 0.00–0.00 | 69–82 | 72–82 | 23–83 | 23–83 | 13–17 | 0.90–0.91 |
+| P1-L0-500 | 0–0 | 0–0 | 1 | 0.00–0.00 | 55–65 | 55–65 | 22–48 | 22–48 | 11–15 | 0.90–0.91 |
+| P1-L1-050 | 0–0 | 0–0 | 1 | 0.00–0.00 | 193–243 | 197–241 | 38–65 | 38–65 | 26–36 | 0.86–0.89 |
+| P1-L1-100 | 0–0 | 0–0 | 1 | 0.00–0.00 | 133–155 | 132–153 | 30–57 | 30–57 | 20–27 | 0.88–0.90 |
+| P1-L1-200 | 0–0 | 0–0 | 1 | 0.00–0.00 | 89–114 | 87–114 | 25–46 | 25–46 | 15–21 | 0.88–0.90 |
+| P1-L1-500 | 0–0 | 0–0 | 1 | 0.00–0.00 | 67–77 | 67–78 | 17–81 | 17–81 | 11–17 | 0.88–0.91 |
+| P1-L2-050 | 0–1 | 0–1 | 2 | 0.00–0.03 | 341–453 | 341–455 | 59–97 | 59–97 | 42–56 | 0.83–0.87 |
+| P1-L2-100 | 0–0 | 0–0 | 1 | 0.00–0.00 | 203–223 | 203–229 | 50–163 | 50–163 | 27–34 | 0.87–0.89 |
+| P1-L2-200 | 0–0 | 0–0 | 1 | 0.00–0.00 | 124–150 | 124–152 | 31–47 | 31–47 | 19–22 | 0.89–0.90 |
+| P1-L2-500 | 0–0 | 0–0 | 1 | 0.00–0.00 | 73–90 | 73–92 | 23–47 | 23–47 | 13–16 | 0.89–0.91 |
+| PC-L0-000 | 12–18 | 28–35 | 5 | 0.76–0.85 | 1359–1978 | 943–952 | 604–796 | 179–322 | 155–169 | 0.52–0.55 |
+| PC-L1-000 | 13–18 | 27–36 | 5 | 0.71–0.87 | 942–2872 | 944–957 | 578–736 | 208–331 | 152–160 | 0.54–0.58 |
+| PC-L2-000 | 11–17 | 23–32 | 5 | 0.57–0.81 | 936–1800 | 926–950 | 585–759 | 208–380 | 141–163 | 0.55–0.59 |
+| PN-PIN-050 | 0–0 | 0–0 | 1 | 0.00–0.00 | 140–153 | 141–186 | 34–174 | 34–174 | 19–36 | 0.86–0.89 |
+| PN-PIN-500 | 0–0 | 0–0 | 1 | 0.00–0.00 | 53–64 | 54–66 | 16–34 | 16–34 | 11–15 | 0.90–0.91 |
+| PN-STK-050 | 0–0 | 0–0 | 1 | 0.00–0.00 | 132–166 | 132–166 | 32–156 | 32–156 | 20–22 | 0.88–0.90 |
+| PN-STK-500 | 0–1 | 0–1 | 2 | 0.00–0.03 | 57–67 | 58–68 | 18–46 | 18–46 | 12–15 | 0.89–0.91 |
 
-N8 5-s bins overlapping a late monitor interval (host wall clock, ±1 s): cells with any late interval.
+## N8 bins (the collector's own binning, `interval_gate.py`)
 
-| Cell | flagged bins overlapping / flagged | unflagged bins overlapping / unflagged |
-|---|---|---|
-| P1-L2-050 | 0 / 0 | 1 / 72 |
-| PC-L0-000 | 4 / 5 | 66 / 67 |
-| PC-L1-000 | 8 / 14 | 58 / 59 |
-| PC-L2-000 | 13 / 16 | 58 / 58 |
-| PN-STK-500 | 0 / 0 | 1 / 72 |
+Flagged bins split into interior bins and the connection's LAST bin, which holds the rows after the dual-clock stop (trailing-bin artefact, `11` N16). Depth = bin mean as % of the run median. Overlap = bins overlapping a late monitor interval anywhere in the monitored span (host wall clock, ±1 s).
+
+| Cell | flagged runs | flagged bins: interior / last bin | interior depth (% of median) | flagged bins overlapping late / flagged | unflagged bins overlapping late / unflagged |
+|---|---|---|---|---|---|
+| P1-L0-500 | 1 | 0 / 1 | — | 0 / 1 | 0 / 72 |
+| P1-L2-050 | 0 | 0 / 0 | — | 0 / 0 | 1 / 72 |
+| P1-L2-500 | 3 | 0 / 3 | — | 0 / 3 | 0 / 69 |
+| PC-L0-000 | 4 | 4 / 1 | 64.2–78.1 | 4 / 5 | 66 / 67 |
+| PC-L1-000 | 6 | 12 / 4 | 65.8–79.9 | 8 / 16 | 58 / 59 |
+| PC-L2-000 | 6 | 13 / 3 | 55.6–79.8 | 13 / 16 | 58 / 58 |
+| PN-STK-500 | 0 | 0 / 0 | — | 0 / 0 | 1 / 72 |

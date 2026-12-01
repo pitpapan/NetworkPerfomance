@@ -1643,3 +1643,31 @@ Still unknown after this session:
   - Cause of the 0-ms dips and of the VM accounting deficit (`11` N12, N26); origin of
     the per-cycle excess (C11); phase sensitivity (N25); live behaviour of `alpha-1.1`
     (N27).
+
+### 2026-12-01 (continued, same session) — Beta bounded final review: PASS WITH QUALIFICATION; corrections
+Commits: the follow-up commit after `bedf47f` on `thesis/alpha`.
+Done:
+  - One read-only review (evidence-auditor) of the Beta changes: PASS WITH QUALIFICATION,
+    3 MAJOR + 9 MINOR, no classification affected; all corrected without new measurement
+    (table in `docs/tfg_beta/STATUS.md`).
+  - MAJOR: test suite now pins `FX_DATASET=formal_alpha` and `REPRODUCE.md` runs it before
+    exporting a new dataset (an exported name could have turned fixture checks into live
+    attempts); the "most refills inside `tcpip_thread`" narrowing withdrawn (each new write
+    starts in the application thread); 0-ms dip depths taken from interior bins only
+    (55.6–79.9 %, 29 bins; 8 of 37 flags are last-bin artefacts, `11` N16 also at 0 ms).
+  - MINOR: N8 bins rebuilt with `interval_gate.py` and asserted equal to the recorded flags
+    (37, not 35); telemetry restricted to the transfer period (QEMU 0.93–0.96 CPU-s/s at
+    0 ms, `/proc/stat` 52–59 %); main-grid-only values in §6.1; wording/citation fixes;
+    protocol label derived from the collector rows.
+  - Analysis regenerated (classes unchanged 94/20/0), tests 34/34 (also with a foreign
+    `FX_DATASET` exported), PDF rebuilt.
+Found (not sought):
+  - The superseded first-pass figures in my own Beta text (0.89–0.92 CPU-s/s, 54–61 %,
+    25/35) were diluted by idle monitor rows or used a different bin count; replaced in
+    thesis, claims, STATUS and `11` (N12, N26). The earlier entry above keeps its numbers
+    as written; this entry supersedes them.
+Decisions taken:
+  - Last-bin N8 flags are reported as the detector artefact at every delay; dip depths
+    are interior-only. No threshold or classification changed.
+Still unknown after this session:
+  - Unchanged from the entry above.
