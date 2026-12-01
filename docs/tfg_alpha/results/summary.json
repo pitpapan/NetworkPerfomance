@@ -1,5 +1,6 @@
 {
  "protocol_version": "alpha-1",
+ "dataset": "formal_alpha",
  "runs": 114,
  "accepted": 114,
  "classes": {
@@ -60,5 +61,135 @@
   "PN-PIN-500": "yes",
   "PN-STK-050": "yes",
   "PN-STK-500": "yes"
+ },
+ "precision_objective_unsent": {
+  "P1-L0-050": "not_assessable",
+  "P1-L0-100": "not_assessable",
+  "P1-L0-200": "not_assessable",
+  "P1-L0-500": "not_assessable",
+  "P1-L1-050": "not_assessable",
+  "P1-L1-100": "not_assessable",
+  "P1-L1-200": "not_assessable",
+  "P1-L1-500": "not_assessable",
+  "P1-L2-050": "not_assessable",
+  "P1-L2-100": "not_assessable",
+  "P1-L2-200": "not_assessable",
+  "P1-L2-500": "not_assessable",
+  "PC-L0-000": "not_assessable",
+  "PC-L1-000": "not_assessable",
+  "PC-L2-000": "not_assessable",
+  "PN-PIN-050": "not_assessable",
+  "PN-PIN-500": "not_assessable",
+  "PN-STK-050": "not_assessable",
+  "PN-STK-500": "not_assessable"
+ },
+ "host_telemetry": {
+  "platform": {
+   "qemu_exec_ms_per_s": [
+    892.448,
+    918.053
+   ],
+   "qemu_exec_ms_per_interval_median": [
+    925.5,
+    1787.25
+   ],
+   "qemu_rundelay_ms_per_s": [
+    135.741,
+    161.481
+   ],
+   "qemu_rundelay_ms_per_s_peak": [
+    179.3,
+    379.65
+   ],
+   "qemu_rundelay_ms_per_interval_max": [
+    577.7,
+    795.5
+   ],
+   "late_intervals": [
+    11,
+    18
+   ],
+   "absent_seconds": [
+    23,
+    36
+   ],
+   "longest_interval_s": [
+    4,
+    5
+   ],
+   "late_share": [
+    0.507,
+    0.818
+   ],
+   "procstat_accounted_frac": [
+    0.543,
+    0.615
+   ]
+  },
+  "main_and_pinning": {
+   "qemu_exec_ms_per_s": [
+    53.483,
+    434.322
+   ],
+   "qemu_rundelay_ms_per_s_peak": [
+    18.2,
+    174.4
+   ],
+   "runs_with_late_interval": 2,
+   "longest_interval_s": 2,
+   "procstat_accounted_frac": [
+    0.831,
+    0.915
+   ]
+  },
+  "n8_bins_platform": {
+   "flagged": 35,
+   "flagged_overlap_late": 25,
+   "unflagged": 184,
+   "unflagged_overlap_late": 182
+  }
+ },
+ "whole_buffer_cells": [
+  "P1-L0-500",
+  "P1-L1-500",
+  "P1-L2-500",
+  "PN-PIN-500",
+  "PN-STK-500"
+ ],
+ "main_grid_ratio_by_delay": {
+  "50": [
+   0.955,
+   0.979
+  ],
+  "100": [
+   0.978,
+   0.992
+  ],
+  "200": [
+   0.99,
+   0.996
+  ],
+  "500": [
+   1.002,
+   1.006
+  ]
+ },
+ "main_grid_cycle_excess_ms_by_delay": {
+  "50": [
+   1.12,
+   2.4
+  ],
+  "100": [
+   0.84,
+   2.29
+  ],
+  "200": [
+   0.78,
+   1.97
+  ],
+  "500": [
+   -3.0,
+   -1.0
+  ]
  }
 }

@@ -20,9 +20,26 @@ Contract points implemented here:
     clock quantity. The one cross-quantity reported (goodput relative to
     TCP_SND_BUF*8/RTT) uses host-side numbers only (host goodput, host ping)
     and the configured constant.
-Usage: analyse_formal.py [--out DIR]
+Revision beta-1 (2026-11-30; descriptive only, no classification changes):
+  - host telemetry: hostmon.py rows hold amounts accumulated over one
+    observation interval, which is longer than 1 s when the monitor's loop ran
+    late. Per-interval amounts and normalized rates (ms per wall second) are
+    now reported separately; "timestamp gaps" are reported as late intervals
+    and absent second stamps, not as missed samples;
+  - precision objective: a category with zero variance across runs (all runs
+    0) is "not_assessable", not "yes" (a degenerate t interval is not zero
+    uncertainty);
+  - whole-buffer quantization of the host window (per-second rows that are
+    multiples of TCP_SND_BUF; at whole-buffer cells, the range of mean cycle
+    lengths compatible with the observed buffer count);
+  - overlap of N8-flagged and unflagged 5-s bins with late monitor intervals.
+Usage: analyse_formal.py [--out DIR] [--dataset NAME]
+  --dataset selects a dataset under docs/tfg_evidence/raw_logs/ (default
+  formal_alpha, the archived alpha-1 campaign; a new dataset keeps its own
+  ledger and collector rows in that directory and requires --out).
 """
 import csv
+import datetime
 import json
 import math
 import os
@@ -31,10 +48,22 @@ import statistics as st
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import host_window  # noqa: E402
+
 EXP = os.path.dirname(HERE)
 ROOT = os.path.abspath(os.path.join(EXP, "..", "..", ".."))
-ATT = os.path.join(ROOT, "docs", "tfg_evidence", "raw_logs", "formal_alpha", "attempts")
+RAW = os.path.join(ROOT, "docs", "tfg_evidence", "raw_logs")
+DATASET_DEFAULT = "formal_alpha"
+ATT = os.path.join(RAW, DATASET_DEFAULT, "attempts")
+LEDGER = os.path.join(EXP, "formal_attempts.csv")
+RESULTS = os.path.join(EXP, "results.csv")
 OUT_DEFAULT = os.path.join(ROOT, "docs", "tfg_alpha", "results")
+# Host facts used only to express /proc/stat jiffies as a share of wall time
+# (2-vCPU VM, `11` N11; USER_HZ from `getconf CLK_TCK`).
+HOST_NCPU = 2
+USER_HZ = 100
+WIN_S = 57
 T975 = {1: 12.706, 2: 4.303, 3: 3.182, 4: 2.776, 5: 2.571, 6: 2.447, 7: 2.365}
 BUF = {"L0": 8196, "L1": 16384, "L2": 32768, "STOCK": 8196, "PINNED": 8196}
 LABEL = {"app": "byte space free", "unsent": "bytes exhausted, unsent queued",
@@ -98,16 +127,78 @@ def ping_probes(adir):
 
 
 def hostmon(adir):
+    """hostmon.py writes, per loop iteration, the change of cumulative /proc
+    counters since the previous iteration. A row is therefore an amount per
+    OBSERVATION INTERVAL. The loop aims at 1 s but an iteration that runs late
+    simply covers a longer interval: no execution or wait time is lost, only
+    time resolution. Interval length is known only from the integer `unix`
+    stamps (truncated iteration start times, +-1 s per interval). The first
+    row is excluded from totals because its interval start is not recorded."""
     rows = read_csv(os.path.join(adir, "hostmon.csv"))
+    u = [int(r["unix"]) for r in rows]
+    du = [b - a for a, b in zip(u, u[1:])]
     ex = [float(r["qemu_exec_ms"]) for r in rows]
     rd = [float(r["qemu_rundelay_ms"]) for r in rows]
-    ts = [r["ts"] for r in rows]
-    import datetime
-    tt = [datetime.datetime.strptime(x, "%Y%m%d%H%M%S") for x in ts]
-    gaps = sum(1 for a, b in zip(tt, tt[1:]) if (b - a).total_seconds() > 1)
-    q = sorted(rd)
-    return dict(qemu_exec_ms_median=st.median(ex), qemu_rundelay_ms_p95=q[int(0.95 * (len(q) - 1))],
-                qemu_rundelay_ms_max=max(rd), hostmon_ts_gaps=gaps)
+    span = u[-1] - u[0]
+    jf = sum(sum(int(r[k]) for k in ("cpu_user", "cpu_nice", "cpu_sys", "cpu_idle", "cpu_iowait", "cpu_irq",
+                                     "cpu_softirq", "cpu_steal")) for r in rows[1:])
+    late = [(u[i], u[i + 1]) for i in range(len(du)) if du[i] > 1]
+    return dict(
+        # as recorded: amounts per observation interval (not per second)
+        qemu_exec_ms_per_interval_median=st.median(ex), qemu_rundelay_ms_per_interval_max=max(rd),
+        # normalized: run total over the monitored wall span
+        qemu_exec_ms_per_s=sum(ex[1:]) / span, qemu_rundelay_ms_per_s=sum(rd[1:]) / span,
+        # interval-normalized peak (stamp resolution 1 s)
+        qemu_rundelay_ms_per_s_peak=max(rd[i + 1] / du[i] for i in range(len(du))),
+        hostmon_span_s=span, hostmon_intervals=len(du), hostmon_late_intervals=len(late),
+        hostmon_absent_seconds=sum(d - 1 for d in du if d > 1), hostmon_max_interval_s=max(du),
+        hostmon_late_share=sum(b - a for a, b in late) / float(span),
+        procstat_accounted_frac=jf / float(HOST_NCPU * USER_HZ * span),
+        _late_intervals=late)
+
+
+def n8_bins_vs_late(adir, r, late):
+    """Host-clock only. Which 5-s N8 bins (starts 3, 8, ... over the whole
+    connection, as in the collector) overlap a late monitor interval? The
+    connection origin in wall time is taken from the first per-second row's
+    print stamp (1-s resolution), so overlaps are approximate to +-1 s."""
+    rows = [l.strip().split(",") for l in open(os.path.join(adir, "host_iperf.csv")) if l.strip()]
+    first = next(x for x in rows if len(x) >= 9)
+    end = float(first[6].split("-")[1])
+    t0 = datetime.datetime.strptime(first[0], "%Y%m%d%H%M%S").timestamp() - end
+    m = re.search(r"bin_start_seconds=\[([0-9, ]+)\]", r["anomaly_reason"] or "")
+    flagged = set(int(x) for x in m.group(1).split(",")) if m else set()
+    res = dict(n8_bins_flagged=0, n8_bins_flagged_overlap_late=0, n8_bins_unflagged=0,
+               n8_bins_unflagged_overlap_late=0)
+    for b in range(3, int(float(r["host_conn_duration_s"])), 5):
+        ov = any(s < t0 + b + 5 and e > t0 + b for s, e in late)
+        k = "flagged" if b in flagged else "unflagged"
+        res["n8_bins_" + k] += 1
+        res["n8_bins_%s_overlap_late" % k] += int(ov)
+    return res
+
+
+def window_quantization(adir, buf):
+    """Host [3,60) per-second rows: how many are whole multiples of
+    TCP_SND_BUF, and how many buffers the window holds. When every row is a
+    multiple and the window holds an integer N of buffers, delivery is
+    visibly in whole buffers, and N buffers in a 57-s window are compatible
+    with any mean cycle T with N-1 < 57/T < N+1, i.e. 57/(N+1) < T < 57/(N-1)."""
+    normal, short, _ = host_window.parse(os.path.join(adir, "host_iperf.csv"))
+    sec = {}
+    for x in normal + short:
+        if abs((x["b"] - x["a"]) - 1.0) <= host_window.TOL and 3 - host_window.TOL <= x["a"] < 60 - host_window.TOL:
+            sec[int(round(x["a"]))] = x["bytes"]
+    assert sorted(sec) == list(range(3, 60)), adir
+    tot = sum(sec.values())
+    mult = sum(1 for v in sec.values() if v % buf == 0)
+    out = dict(win_rows_multiple_of_buf=mult, win_buffers=tot / float(buf),
+               cycle_bound_lo_ms=float("nan"), cycle_bound_hi_ms=float("nan"))
+    if mult == len(sec) and tot % buf == 0:
+        n = tot // buf
+        out["cycle_bound_lo_ms"] = WIN_S * 1000.0 / (n + 1)
+        out["cycle_bound_hi_ms"] = WIN_S * 1000.0 / (n - 1)
+    return out
 
 
 def n8_location(r):
@@ -132,8 +223,8 @@ def mean_sd(xs):
 
 def build(out):
     sched = read_csv(os.path.join(EXP, "formal_schedule.csv"))
-    ledger = read_csv(os.path.join(EXP, "formal_attempts.csv"))
-    res = {r["run_id"]: r for r in read_csv(os.path.join(EXP, "results.csv"))}
+    ledger = read_csv(LEDGER)
+    res = {r["run_id"]: r for r in read_csv(RESULTS)}
     runs = []
     for L in ledger:
         r = res.get(L["run_id"])
@@ -165,8 +256,13 @@ def build(out):
             dump_cwnd_min=d["cwnd_min"], qdisc_delta_packets=int(r["qdisc_delta_packets"]),
             stop_met_last=r["stop_met_last"])
         row.update(w)
-        row.update(hostmon(adir))
+        hm = hostmon(adir)
+        late = hm.pop("_late_intervals")
+        row.update(hm)
+        row.update(n8_bins_vs_late(adir, r, late))
         buf = BUF[row["config"]]
+        row.update(window_quantization(adir, buf))
+        assert row["win_buffers"] * buf == row["goodput_bytes"], L["run_id"]
         rtt = row["ping_probe_median_ms"]
         row["buf_over_rtt_mbps"] = buf * 8 / (rtt / 1000.0) / 1e6
         row["goodput_over_buf_rtt"] = row["goodput_mbps"] / row["buf_over_rtt_mbps"]
@@ -196,8 +292,11 @@ def build(out):
                 v = [r["win_%s_pct" % k] for r in acc]
                 mm, ss = mean_sd(v)
                 hw = T975[n - 1] * ss / math.sqrt(n) if n > 1 else float("nan")
+                # identical values in every run (here: all zero) give a degenerate
+                # zero-width t interval; that is not zero uncertainty
+                pm = "not_assessable" if (n < 2 or ss == 0.0) else ("yes" if hw <= 2.0 else "no")
                 c.update({"%s_pct_mean" % k: mm, "%s_pct_sd" % k: ss, "%s_pct_hw95" % k: hw,
-                          "%s_precision_met" % k: ("yes" if hw <= 2.0 else "no"),
+                          "%s_precision_met" % k: pm,
                           "%s_count_total" % k: sum(r["win_%s" % k] for r in acc),
                           "%s_pct_runs" % k: ";".join("%.3f" % x for x in v)})
             c["win_n_total"] = sum(r["win_n"] for r in acc)
@@ -205,14 +304,28 @@ def build(out):
             for k in ("win_snd_buf_mean", "win_queuelen_mean", "win_cwnd_mean", "win_snd_wnd_mean",
                       "win_inflight_mean", "win_cwnd_lt_buf_pct", "win_snd_wnd_lt_buf_pct",
                       "win_inflight_eq_buf_pct", "win_snd_buf_ge_write_pct", "span_ratio",
-                      "qemu_exec_ms_median", "goodput_over_buf_rtt", "implied_cycle_ms",
+                      "qemu_exec_ms_per_s", "qemu_exec_ms_per_interval_median", "qemu_rundelay_ms_per_s",
+                      "goodput_over_buf_rtt", "implied_cycle_ms",
                       "ping_probe_median_ms", "measured_rtt_ms_registered", "whole_conn_mbps"):
                 c[k + "_cellmean"] = st.mean(r[k] for r in acc)
             for k in ("win_queuelen_max", "dump_snd_queuelen_max", "win_inflight_max", "win_snd_buf_max",
-                      "win_unsent_max", "dump_unsent_bytes_max", "dump_nrtx_max", "qemu_rundelay_ms_max"):
+                      "win_unsent_max", "dump_unsent_bytes_max", "dump_nrtx_max",
+                      "qemu_rundelay_ms_per_interval_max", "qemu_rundelay_ms_per_s_peak", "hostmon_max_interval_s",
+                      "hostmon_late_intervals", "hostmon_absent_seconds", "hostmon_late_share",
+                      "qemu_exec_ms_per_s", "qemu_exec_ms_per_interval_median", "qemu_rundelay_ms_per_s",
+                      "procstat_accounted_frac", "win_rows_multiple_of_buf", "goodput_over_buf_rtt",
+                      "implied_cycle_ms", "cycle_bound_hi_ms", "win_buffers"):
                 c[k + "_cellmax"] = max(r[k] for r in acc)
-            for k in ("win_cwnd_min", "win_snd_wnd_min", "win_inflight_min", "guest_span_s", "host_conn_s"):
+            for k in ("win_cwnd_min", "win_snd_wnd_min", "win_inflight_min", "guest_span_s", "host_conn_s",
+                      "hostmon_late_intervals", "hostmon_absent_seconds", "hostmon_late_share",
+                      "qemu_exec_ms_per_s", "qemu_exec_ms_per_interval_median", "qemu_rundelay_ms_per_s",
+                      "qemu_rundelay_ms_per_s_peak", "qemu_rundelay_ms_per_interval_max",
+                      "procstat_accounted_frac", "win_rows_multiple_of_buf", "goodput_over_buf_rtt",
+                      "implied_cycle_ms", "cycle_bound_lo_ms", "win_buffers"):
                 c[k + "_cellmin"] = min(r[k] for r in acc)
+            for k in ("n8_bins_flagged", "n8_bins_flagged_overlap_late", "n8_bins_unflagged",
+                      "n8_bins_unflagged_overlap_late"):
+                c[k + "_total"] = sum(r[k] for r in acc)
             c["guest_span_s_cellmax"] = max(r["guest_span_s"] for r in acc)
             c["win_unsent_nonzero_total"] = sum(r["win_unsent_nonzero"] for r in acc)
             c["dump_unsent_nonempty_total"] = sum(r["dump_unsent_nonempty"] for r in acc)
@@ -221,7 +334,7 @@ def build(out):
             c["last_pre_window_unsent_s_cellmax"] = max(r["last_pre_window_unsent_s"] for r in acc)
             c["dump_nrtx_nonzero_total"] = sum(r["dump_nrtx_nonzero"] for r in acc)
             c["zero_rows_total"] = sum(r["zero_rows"] for r in acc)
-            c["hostmon_ts_gaps_total"] = sum(r["hostmon_ts_gaps"] for r in acc)
+            c["hostmon_late_intervals_total"] = sum(r["hostmon_late_intervals"] for r in acc)
             c["n8_trailing_only"] = sum(r["n8_location"] == "trailing_bin_only" for r in acc)
             c["n8_interior"] = sum(r["n8_location"] == "interior" for r in acc)
         cells.append(c)
@@ -249,15 +362,20 @@ def build(out):
 # Figures: hand-written SVG (no plotting dependency on this host). Categorical
 # slots 1-3 of the dataviz reference palette (validated all-pairs, both modes);
 # identity is also given by legend and direct labels, never colour alone.
+# Colours are CONCRETE values, not CSS custom properties: non-browser renderers
+# (cairosvg, PDF converters) ignore var(), which rendered the beta-0 figures
+# solid black outside a browser. Light (print) values are the default; the
+# dark-mode block only changes them where prefers-color-scheme is honoured.
 # ----------------------------------------------------------------------------
 STYLE = """<style>
-.s{--bg:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--grid:#e4e3df;--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a}
-@media (prefers-color-scheme: dark){.s{--bg:#1a1a19;--ink:#ffffff;--ink2:#c3c2b7;--grid:#3a3a37;--c1:#3987e5;--c2:#d95926;--c3:#199e70}}
-.bg{fill:var(--bg)} text{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;fill:var(--ink2);font-size:12px}
-.t{fill:var(--ink);font-size:14px;font-weight:600} .ax{stroke:var(--ink2);stroke-width:1}
-.g{stroke:var(--grid);stroke-width:1} .c1{fill:var(--c1)} .c2{fill:var(--c2)} .c3{fill:var(--c3)}
-.k1{stroke:var(--c1)} .k2{stroke:var(--c2)} .k3{stroke:var(--c3)} .ref{stroke:var(--ink2);stroke-dasharray:3 3;stroke-width:1}
-.pt{stroke:var(--bg);stroke-width:1.5} .mean{stroke-width:2.5}
+.bg{fill:#fcfcfb} text{font-family:'DejaVu Sans',system-ui,-apple-system,'Segoe UI',sans-serif;fill:#52514e;font-size:12px}
+.t{fill:#0b0b0b;font-size:14px;font-weight:600} .ax{stroke:#52514e;stroke-width:1}
+.g{stroke:#e4e3df;stroke-width:1} .c1{fill:#2a78d6} .c2{fill:#eb6834} .c3{fill:#1baf7a}
+.k1{stroke:#2a78d6} .k2{stroke:#eb6834} .k3{stroke:#1baf7a} .ref{stroke:#52514e;stroke-dasharray:3 3;stroke-width:1}
+.pt{stroke:#fcfcfb;stroke-width:1.5} .mean{stroke-width:2.5}
+@media (prefers-color-scheme: dark){.bg{fill:#1a1a19} text{fill:#c3c2b7} .t{fill:#ffffff} .ax{stroke:#c3c2b7}
+.g{stroke:#3a3a37} .c1{fill:#3987e5} .c2{fill:#d95926} .c3{fill:#199e70} .k1{stroke:#3987e5} .k2{stroke:#d95926}
+.k3{stroke:#199e70} .ref{stroke:#c3c2b7} .pt{stroke:#1a1a19}}
 </style>"""
 
 
@@ -272,15 +390,16 @@ def logy(v, lo, hi, y0, y1):
     return y1 - (math.log10(v) - math.log10(lo)) / (math.log10(hi) - math.log10(lo)) * (y1 - y0)
 
 
-def fig_dotplot(cells, runs, key, ylab, title, desc, fname, out, ylo, yhi, log=True, ref=None, note=None):
-    W, H = 790, 420
+def fig_dotplot(cells, runs, key, ylab, title, desc, fname, out, ylo, yhi, log=True, ref=None, note=None,
+                lin_ticks=None):
+    W, H = 790, 445
     x0, x1, y0, y1 = 70, 600, 50, 360
     delays = [50, 100, 200, 500]
     lv = [("L0", "c1", "k1", "8196 B (L0)"), ("L1", "c2", "k2", "16384 B (L1)"), ("L2", "c3", "k3", "32768 B (L2)")]
     b = ['<text class="t" x="%d" y="28">%s</text>' % (x0, title)]
     Y = (lambda v: logy(v, ylo, yhi, y0, y1)) if log else (lambda v: y1 - (v - ylo) / (yhi - ylo) * (y1 - y0))
     ticks = [t for t in (0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50) if ylo <= t <= yhi] if log else \
-        [ylo + i * (yhi - ylo) / 5 for i in range(6)]
+        (lin_ticks or [ylo + i * (yhi - ylo) / 5 for i in range(6)])
     for t in ticks:
         yy = Y(t)
         b.append('<line class="g" x1="%d" x2="%d" y1="%.1f" y2="%.1f"/>' % (x0, x1, yy, yy))
@@ -295,7 +414,7 @@ def fig_dotplot(cells, runs, key, ylab, title, desc, fname, out, ylo, yhi, log=T
             cid = "P1-%s-%03d" % (lvl, dl)
             rr = [r for r in runs if r["cell_id"] == cid and key in r]
             for k, r in enumerate(rr):
-                jx = px + (k - 2.5) * 2.2
+                jx = px + (k - 2.5) * 3.0
                 b.append('<circle class="%s pt" cx="%.1f" cy="%.1f" r="4"><title>%s %s rep %d: %.4g</title></circle>'
                          % (cc, jx, Y(r[key]), r["run_id"], r["validity_class"], r["rep"], r[key]))
             if rr:
@@ -326,16 +445,17 @@ def fig_dotplot(cells, runs, key, ylab, title, desc, fname, out, ylo, yhi, log=T
     open(os.path.join(out, "figures", fname), "w").write(svg(W, H, "".join(b), title, desc))
 
 
-def fig_pairs(groups, runs, key, ylab, title, desc, fname, out, ylo, yhi, note=None):
-    """groups: [(label, [(cell_id, colourclass, name)])] side-by-side dot columns."""
+def fig_pairs(groups, runs, key, ylab, title, desc, fname, out, ylo, yhi, note=None, ticks=None, tfmt="%g"):
+    """groups: [(label, [(cell_id, colourclass, name)])] side-by-side dot columns.
+    ticks: explicit tick values (labels printed with tfmt, so no label is a
+    rounded version of a different gridline value)."""
     W, H = 640, 380
     x0, x1, y0, y1 = 70, 560, 50, 320
     b = ['<text class="t" x="%d" y="28">%s</text>' % (x0, title)]
     Y = lambda v: y1 - (v - ylo) / (yhi - ylo) * (y1 - y0)
-    for i in range(6):
-        t = ylo + i * (yhi - ylo) / 5
-        b.append('<line class="g" x1="%d" x2="%d" y1="%.1f" y2="%.1f"/><text x="%d" y="%.1f" text-anchor="end">%.3g</text>'
-                 % (x0, x1, Y(t), Y(t), x0 - 6, Y(t) + 4, t))
+    for t in (ticks or [ylo + i * (yhi - ylo) / 5 for i in range(6)]):
+        b.append('<line class="g" x1="%d" x2="%d" y1="%.1f" y2="%.1f"/><text x="%d" y="%.1f" text-anchor="end">%s</text>'
+                 % (x0, x1, Y(t), Y(t), x0 - 6, Y(t) + 4, tfmt % t))
     b.append('<line class="ax" x1="%d" x2="%d" y1="%d" y2="%d"/>' % (x0, x1, y1, y1))
     colw = (x1 - x0) / len(groups)
     names = {}
@@ -344,13 +464,13 @@ def fig_pairs(groups, runs, key, ylab, title, desc, fname, out, ylo, yhi, note=N
         b.append('<text x="%.1f" y="%d" text-anchor="middle">%s</text>' % (cx, y1 + 18, glab))
         for j, (cid, cc, name) in enumerate(members):
             names[name] = cc
-            px = cx + (j - (len(members) - 1) / 2) * 40
+            px = cx + (j - (len(members) - 1) / 2) * 90
             rr = [r for r in runs if r["cell_id"] == cid and key in r]
             for k, r in enumerate(rr):
                 b.append('<circle class="%s pt" cx="%.1f" cy="%.1f" r="4"><title>%s %s: %.4g</title></circle>'
-                         % (cc, px + (k - 2.5) * 3, Y(r[key]), r["run_id"], r["validity_class"], r[key]))
+                         % (cc, px + (k - 2.5) * 5, Y(r[key]), r["run_id"], r["validity_class"], r[key]))
             m = st.mean(r[key] for r in rr)
-            b.append('<line class="k%s mean" x1="%.1f" x2="%.1f" y1="%.1f" y2="%.1f"/>' % (cc[-1], px - 12, px + 12, Y(m), Y(m)))
+            b.append('<line class="k%s mean" x1="%.1f" x2="%.1f" y1="%.1f" y2="%.1f"/>' % (cc[-1], px - 18, px + 18, Y(m), Y(m)))
             b.append('<text x="%.1f" y="%d" text-anchor="middle">%s</text>' % (px, y1 + 34, name.split(" ")[0]))
     b.append('<text transform="translate(18,%d) rotate(-90)" text-anchor="middle">%s</text>' % ((y0 + y1) / 2, ylab))
     if note:
@@ -385,15 +505,17 @@ def tables(cells, runs, out):
             c["goodput_runs"].replace(";", ", ")))
     L += ["", "## Guest-window [3,60) sender-state fractions (per run, %; categories in classification order)", "",
           "Labels: A = byte space free (`mech_app_limited`), U = bytes exhausted, unsent queued (`mech_unsent_pending`),"
-          " K = bytes exhausted, all sent (`mech_ack_pending`). Denominator = window samples.",
+          " K = bytes exhausted, all sent (`mech_ack_pending`). Denominator = window samples. Precision objective:"
+          " 95 % t half-width ≤ 2 pp; `not_assessable` where every run has the same value (zero variance gives a"
+          " degenerate zero-width interval, which is not zero uncertainty).",
           "",
-          "| Cell | samples (total; min/run) | A mean ± SD | A 95% hw | A ≤2pp | U count | U mean | K mean ± SD | K ≤2pp | A per run |",
-          "|---|---|---|---|---|---|---|---|---|---|"]
+          "| Cell | samples (total; min/run) | A mean ± SD | A 95% hw | A ≤2pp | U count | U mean | U ≤2pp | K mean ± SD | K ≤2pp | A per run |",
+          "|---|---|---|---|---|---|---|---|---|---|---|"]
     for c in cells:
-        L.append("| %s | %d; %d | %.2f ± %.2f | %.2f | %s | %d | %.3f | %.2f ± %.2f | %s | %s |" % (
+        L.append("| %s | %d; %d | %.2f ± %.2f | %.2f | %s | %d | %.3f | %s | %.2f ± %.2f | %s | %s |" % (
             c["cell_id"], c["win_n_total"], c["win_n_min"], c["app_pct_mean"], c["app_pct_sd"], c["app_pct_hw95"],
-            c["app_precision_met"], c["unsent_count_total"], c["unsent_pct_mean"], c["ack_pct_mean"], c["ack_pct_sd"],
-            c["ack_precision_met"], c["app_pct_runs"].replace(";", ", ")))
+            c["app_precision_met"], c["unsent_count_total"], c["unsent_pct_mean"], c["unsent_precision_met"],
+            c["ack_pct_mean"], c["ack_pct_sd"], c["ack_precision_met"], c["app_pct_runs"].replace(";", ", ")))
     L += ["", "## Sender-state summaries", "",
           "Window = guest [3,60) from the trace (20-ms samples). Whole-run = `instr_dump` accumulators (no discard).", "",
           "| Cell | snd_buf mean (win) | snd_buf ≥4096 % (win) | queuelen max (win / whole-run) | inflight mean / max (win) | inflight = TCP_SND_BUF % (win) | cwnd min / mean (win) | cwnd < TCP_SND_BUF % (win) | snd_wnd min (win) | unsent>0 samples (before window / window / after window; whole-run counter) | nrtx>0 samples (whole-run) |",
@@ -408,22 +530,76 @@ def tables(cells, runs, out):
             c["dump_nrtx_nonzero_total"]))
     L += ["", "## Host-side reference (host quantities only) and coverage diagnostics", "",
           "`TCP_SND_BUF·8/RTT` uses the median of ping probes 2–10 before the transfer (probe 1 carries ARP; the registered"
-          " `measured_rtt_ms` is the 10-probe average and is listed too). Implied cycle = `TCP_SND_BUF·8 / goodput`.", "",
-          "| Cell | ping median (ms) | registered avg (ms) | goodput / (BUF/RTT) | implied cycle (ms) | guest span min–max (s) | guest/host span ratio | QEMU exec ms/s (median) | max QEMU run-delay (ms/s) | hostmon timestamp gaps | N8 flags: trailing-bin only / interior |",
+          " `measured_rtt_ms` is the 10-probe average and is listed too). Implied cycle = `TCP_SND_BUF·8 / goodput`"
+          " (mean time per delivered buffer, if one buffer is delivered per cycle). Ratio and cycle: cell mean, then"
+          " per-run range.", "",
+          "| Cell | ping median (ms) | registered avg (ms) | goodput / (BUF/RTT): mean (min–max) | implied cycle ms: mean (min–max) | guest span min–max (s) | guest/host span ratio | N8 flags: trailing-bin only / interior |",
+          "|---|---|---|---|---|---|---|---|"]
+    for c in cells:
+        L.append("| %s | %.2f | %.2f | %.4f (%.4f–%.4f) | %.2f (%.2f–%.2f) | %.2f–%.2f | %.4f | %d / %d |" % (
+            c["cell_id"], c["ping_probe_median_ms_cellmean"], c["measured_rtt_ms_registered_cellmean"],
+            c["goodput_over_buf_rtt_cellmean"], c["goodput_over_buf_rtt_cellmin"], c["goodput_over_buf_rtt_cellmax"],
+            c["implied_cycle_ms_cellmean"], c["implied_cycle_ms_cellmin"], c["implied_cycle_ms_cellmax"],
+            c["guest_span_s_cellmin"], c["guest_span_s_cellmax"], c["span_ratio_cellmean"],
+            c["n8_trailing_only"], c["n8_interior"]))
+    L += ["", "## Whole-buffer quantization of the host window", "",
+          "Per-second rows in [3,60) that are exact multiples of `TCP_SND_BUF`, and the number of buffers N the window"
+          " holds (window bytes / `TCP_SND_BUF`). Where every row is a multiple and N is an integer, N buffers in 57 s"
+          " are compatible with any mean cycle T with 57/(N+1) < T < 57/(N−1); the bounds are listed for those cells.", "",
+          "| Cell | rows that are multiples of TCP_SND_BUF (of 57, min–max) | buffers in window (min–max) | mean cycle compatible with N (ms) |",
+          "|---|---|---|---|"]
+    for c in cells:
+        cb = ("%.1f–%.1f" % (c["cycle_bound_lo_ms_cellmin"], c["cycle_bound_hi_ms_cellmax"])
+              if c["win_rows_multiple_of_buf_cellmin"] == 57 and not math.isnan(c["cycle_bound_lo_ms_cellmin"]) else "—")
+        L.append("| %s | %d–%d | %.1f–%.1f | %s |" % (
+            c["cell_id"], c["win_rows_multiple_of_buf_cellmin"], c["win_rows_multiple_of_buf_cellmax"],
+            c["win_buffers_cellmin"], c["win_buffers_cellmax"], cb))
+    L += ["", "## Host telemetry (hostmon.py, 1-s loop; the Ubuntu VM's own accounting)", "",
+          "A hostmon row is the change of cumulative counters since the previous row, i.e. an amount per OBSERVATION"
+          " INTERVAL. The loop aims at 1 s; an iteration that runs late covers a longer interval (no time is lost, only"
+          " resolution). Late intervals = stamp difference > 1 s; absent stamps = whole seconds with no row. Normalized"
+          " rate = run total / monitored wall span. Peak = max over intervals of amount / stamp difference (1-s stamp"
+          " resolution). QEMU figures are summed over all QEMU threads. /proc/stat accounted = jiffies of all CPU states"
+          " / (2 vCPU × 100 Hz × span). All ranges are per-run min–max within the cell.", "",
+          "| Cell | late intervals | absent stamps | longest interval (s) | late share of span | QEMU exec, per-interval median (ms/interval) | QEMU exec, normalized (ms/s) | QEMU run-delay, per-interval max (ms/interval) | QEMU run-delay, peak (ms/s) | QEMU run-delay, normalized (ms/s) | /proc/stat accounted |",
           "|---|---|---|---|---|---|---|---|---|---|---|"]
     for c in cells:
-        L.append("| %s | %.2f | %.2f | %.4f | %.2f | %.2f–%.2f | %.4f | %.0f | %.0f | %d | %d / %d |" % (
-            c["cell_id"], c["ping_probe_median_ms_cellmean"], c["measured_rtt_ms_registered_cellmean"],
-            c["goodput_over_buf_rtt_cellmean"], c["implied_cycle_ms_cellmean"], c["guest_span_s_cellmin"],
-            c["guest_span_s_cellmax"], c["span_ratio_cellmean"], c["qemu_exec_ms_median_cellmean"],
-            c["qemu_rundelay_ms_max_cellmax"], c["hostmon_ts_gaps_total"], c["n8_trailing_only"], c["n8_interior"]))
+        L.append("| %s | %d–%d | %d–%d | %d | %.2f–%.2f | %.0f–%.0f | %.0f–%.0f | %.0f–%.0f | %.0f–%.0f | %.0f–%.0f | %.2f–%.2f |" % (
+            c["cell_id"], c["hostmon_late_intervals_cellmin"], c["hostmon_late_intervals_cellmax"],
+            c["hostmon_absent_seconds_cellmin"], c["hostmon_absent_seconds_cellmax"], c["hostmon_max_interval_s_cellmax"],
+            c["hostmon_late_share_cellmin"], c["hostmon_late_share_cellmax"],
+            c["qemu_exec_ms_per_interval_median_cellmin"], c["qemu_exec_ms_per_interval_median_cellmax"],
+            c["qemu_exec_ms_per_s_cellmin"], c["qemu_exec_ms_per_s_cellmax"],
+            c["qemu_rundelay_ms_per_interval_max_cellmin"], c["qemu_rundelay_ms_per_interval_max_cellmax"],
+            c["qemu_rundelay_ms_per_s_peak_cellmin"], c["qemu_rundelay_ms_per_s_peak_cellmax"],
+            c["qemu_rundelay_ms_per_s_cellmin"], c["qemu_rundelay_ms_per_s_cellmax"],
+            c["procstat_accounted_frac_cellmin"], c["procstat_accounted_frac_cellmax"]))
+    L += ["", "N8 5-s bins overlapping a late monitor interval (host wall clock, ±1 s): cells with any late interval.", "",
+          "| Cell | flagged bins overlapping / flagged | unflagged bins overlapping / unflagged |", "|---|---|---|"]
+    for c in cells:
+        if c["hostmon_late_intervals_total"]:
+            L.append("| %s | %d / %d | %d / %d |" % (c["cell_id"], c["n8_bins_flagged_overlap_late_total"],
+                     c["n8_bins_flagged_total"], c["n8_bins_unflagged_overlap_late_total"], c["n8_bins_unflagged_total"]))
     open(os.path.join(out, "results_tables.md"), "w").write("\n".join(L) + "\n")
 
 
 def main():
+    global ATT, LEDGER, RESULTS
     out = OUT_DEFAULT
     if "--out" in sys.argv:
         out = sys.argv[sys.argv.index("--out") + 1]
+    dataset = DATASET_DEFAULT
+    if "--dataset" in sys.argv:
+        dataset = sys.argv[sys.argv.index("--dataset") + 1]
+    if dataset != DATASET_DEFAULT:
+        # a newly collected dataset keeps its ledger and collector rows next to
+        # its attempts (formal_lib.sh FX_DATASET); never mixed with alpha-1
+        if "--out" not in sys.argv:
+            print("--dataset %s requires --out (docs/tfg_alpha/results is the alpha-1 analysis)" % dataset)
+            return 2
+        ATT = os.path.join(RAW, dataset, "attempts")
+        LEDGER = os.path.join(RAW, dataset, "formal_attempts.csv")
+        RESULTS = os.path.join(RAW, dataset, "results.csv")
     runs, cells = build(out)
     acc = [r for r in runs if r["validity_class"] in ("VALID_NORMAL", "VALID_ANOMALOUS")]
     ref = lambda lvl, dl: st.mean(r["buf_over_rtt_mbps"] for r in acc if r["cell_id"] == "P1-%s-%03d" % (lvl, dl))
@@ -436,20 +612,25 @@ def main():
                 "Sampled state: share of samples with send-buffer byte space free",
                 "Six runs per cell. The rest of each run's samples are 'bytes exhausted, all sent'.",
                 "fig2_state_main.svg", os.path.join(out), 0, 8, False, None,
-                "Remaining samples: 'bytes exhausted, all sent'. 'Bytes exhausted, unsent queued' = 0 in every window.")
-    fig_pairs([("goodput", [("PC-L0-000", "c1", "L0 8196 B"), ("PC-L1-000", "c2", "L1 16384 B"),
+                "Rest: 'bytes exhausted, all sent'. 'Unsent queued' was seen in no window sample (20-ms sampling).",
+                lin_ticks=[0, 2, 4, 6, 8])
+    fig_pairs([("no added delay (0 ms)", [("PC-L0-000", "c1", "L0 8196 B"), ("PC-L1-000", "c2", "L1 16384 B"),
                             ("PC-L2-000", "c3", "L2 32768 B")])], acc, "goodput_mbps",
               "receiver goodput, host [3,60) s (Mbit/s)", "Platform set: no added delay (0 ms)",
-              "Goodput of the three buffer sizes with no netem qdisc.", "fig3_platform_goodput.svg", out, 25, 36,
-              "Testbed only: QEMU on a 2-vCPU VirtualBox VM, not Cortex-A9 hardware.")
+              "Goodput of the three buffer sizes with no netem qdisc.", "fig3_platform_goodput.svg", out, 26, 36,
+              "Testbed only: QEMU on a 2-vCPU VirtualBox VM, not Cortex-A9 hardware.", ticks=[26, 28, 30, 32, 34, 36])
     fig_pairs([("50 ms", [("PN-STK-050", "c2", "STOCK 22/40"), ("PN-PIN-050", "c1", "PINNED 44/44")])],
               acc, "goodput_mbps", "receiver goodput, host [3,60) s (Mbit/s)",
               "Pinning control at 50 ms: STOCK vs PINNED (TCP_SND_BUF 8196)",
               "Six runs each. 500-ms pinning cells are identical by quantization and are tabulated instead.",
               "fig4_pinning_050.svg", out, 1.18, 1.26,
-              "Queue/seg limits: STOCK 22/40, PINNED 44/44. Not an equivalence test.")
+              "Queue/seg limits: STOCK 22/40, PINNED 44/44. Not an equivalence test.",
+              ticks=[1.18, 1.20, 1.22, 1.24, 1.26], tfmt="%.2f")
     tables(cells, runs, out)
-    summ = dict(protocol_version="alpha-1", runs=len(runs), accepted=len(acc),
+    pc = [r for r in acc if r["set"] == "platform"]
+    oth = [r for r in acc if r["set"] != "platform"]
+    rng = lambda rr, k: [round(min(r[k] for r in rr), 3), round(max(r[k] for r in rr), 3)]
+    summ = dict(protocol_version="alpha-1", dataset=dataset, runs=len(runs), accepted=len(acc),
                 classes={k: sum(1 for r in runs if r["validity_class"] == k) for k in
                          ("VALID_NORMAL", "VALID_ANOMALOUS", "INVALID", "ABORTED_PREMEASUREMENT")},
                 cells=len(cells), cells_complete=sum(1 for c in cells if c["n"] == 6),
@@ -461,7 +642,36 @@ def main():
                 n8_flags=dict(trailing_bin_only=sum(r.get("n8_location") == "trailing_bin_only" for r in acc),
                               interior=sum(r.get("n8_location") == "interior" for r in acc)),
                 precision_objective_app=dict((c["cell_id"], c["app_precision_met"]) for c in cells),
-                precision_objective_ack=dict((c["cell_id"], c["ack_precision_met"]) for c in cells))
+                precision_objective_ack=dict((c["cell_id"], c["ack_precision_met"]) for c in cells),
+                precision_objective_unsent=dict((c["cell_id"], c["unsent_precision_met"]) for c in cells),
+                host_telemetry=dict(
+                    platform=dict(qemu_exec_ms_per_s=rng(pc, "qemu_exec_ms_per_s"),
+                                  qemu_exec_ms_per_interval_median=rng(pc, "qemu_exec_ms_per_interval_median"),
+                                  qemu_rundelay_ms_per_s=rng(pc, "qemu_rundelay_ms_per_s"),
+                                  qemu_rundelay_ms_per_s_peak=rng(pc, "qemu_rundelay_ms_per_s_peak"),
+                                  qemu_rundelay_ms_per_interval_max=rng(pc, "qemu_rundelay_ms_per_interval_max"),
+                                  late_intervals=rng(pc, "hostmon_late_intervals"),
+                                  absent_seconds=rng(pc, "hostmon_absent_seconds"),
+                                  longest_interval_s=rng(pc, "hostmon_max_interval_s"),
+                                  late_share=rng(pc, "hostmon_late_share"),
+                                  procstat_accounted_frac=rng(pc, "procstat_accounted_frac")),
+                    main_and_pinning=dict(qemu_exec_ms_per_s=rng(oth, "qemu_exec_ms_per_s"),
+                                          qemu_rundelay_ms_per_s_peak=rng(oth, "qemu_rundelay_ms_per_s_peak"),
+                                          runs_with_late_interval=sum(1 for r in oth if r["hostmon_late_intervals"]),
+                                          longest_interval_s=max(r["hostmon_max_interval_s"] for r in oth),
+                                          procstat_accounted_frac=rng(oth, "procstat_accounted_frac")),
+                    n8_bins_platform=dict(flagged=sum(r["n8_bins_flagged"] for r in pc),
+                                          flagged_overlap_late=sum(r["n8_bins_flagged_overlap_late"] for r in pc),
+                                          unflagged=sum(r["n8_bins_unflagged"] for r in pc),
+                                          unflagged_overlap_late=sum(r["n8_bins_unflagged_overlap_late"] for r in pc))),
+                whole_buffer_cells=sorted(c["cell_id"] for c in cells if c["win_rows_multiple_of_buf_cellmin"] == 57),
+                main_grid_ratio_by_delay=dict(("%d" % d, rng([r for r in acc if r["set"] == "main" and r["delay_ms"] == d],
+                                                             "goodput_over_buf_rtt")) for d in (50, 100, 200, 500)),
+                main_grid_cycle_excess_ms_by_delay=dict(
+                    ("%d" % d, [round(min(r["implied_cycle_ms"] - r["ping_probe_median_ms"] for r in acc
+                                          if r["set"] == "main" and r["delay_ms"] == d), 2),
+                                round(max(r["implied_cycle_ms"] - r["ping_probe_median_ms"] for r in acc
+                                          if r["set"] == "main" and r["delay_ms"] == d), 2)]) for d in (50, 100, 200, 500)))
     json.dump(summ, open(os.path.join(out, "summary.json"), "w"), indent=1)
     print(json.dumps(summ["classes"]), "cells complete:", summ["cells_complete"], "->", out)
     return 0
