@@ -233,7 +233,7 @@ for req in RUN_ID CONFIG RTT_TARGET REP; do
 done
 case "$PROTOCOL_VERSION" in
   "") ;;
-  alpha-1)
+  alpha-1|alpha-1.1)
     [ "$FORCE" = "no" ] || { echo "FATAL: --force is not allowed under alpha-1" >&2; exit 1; }
     for req in ATTEMPT_DIR BOOT_BANNER INSTR_JSON TRACE HOST_CSV; do
       [ -n "${!req}" ] || { echo "FATAL: alpha-1 requires the ${req} argument" >&2; exit 1; }
@@ -586,7 +586,7 @@ fi
 
 # ---- alpha-1 gates (attempt directory; replaces the live tc reads) ----------
 ALPHA_JSON=""
-if [ "$PROTOCOL_VERSION" = "alpha-1" ]; then
+if [ "$PROTOCOL_VERSION" = "alpha-1" ] || [ "$PROTOCOL_VERSION" = "alpha-1.1" ]; then
   ALPHA_JSON="$(python3 "$SCRIPT_DIR/alpha_gates.py" "$ATTEMPT_DIR" 2>&1)" \
     || { echo "FATAL: alpha_gates.py failed: $ALPHA_JSON" >&2; exit 1; }
   while IFS= read -r r; do
@@ -595,6 +595,10 @@ if [ "$PROTOCOL_VERSION" = "alpha-1" ]; then
   if [ -z "$MEASURED_RTT" ]; then
     MEASURED_RTT="$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["fields"].get("measured_rtt_ms",""))' "$ALPHA_JSON")"
   fi
+  # alpha-1.1 connection cross-check outcome (alpha_protocol.md section 9); kept
+  # in notes so the 61-column results header is unchanged
+  CONN_CHECK="$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["fields"].get("guest_host_conn_check",""))' "$ALPHA_JSON")"
+  [ -n "$CONN_CHECK" ] && NOTES="${NOTES:+$NOTES;}guest_host_conn_check=$CONN_CHECK"
 fi
 
 # ---- gate: wrong netem delay was active ------------------------------------

@@ -12,13 +12,39 @@ FX_SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BSP_DIR="$(cd "$FX_SCRIPT_DIR/../.." && pwd)"
 RTT_ROOT="$(cd "$BSP_DIR/../.." && pwd)"
 EXP_DIR="$BSP_DIR/experiment"
-FX_RAW="$RTT_ROOT/docs/tfg_evidence/raw_logs/formal_alpha"
-FX_BUILDS="$FX_RAW/builds"
-FX_ATTEMPTS="$FX_RAW/attempts"
-FX_IMG="$EXP_DIR/images"                  # *.elf gitignored; sha256 tracked in FX_BUILDS
 MATRIX_CSV="$EXP_DIR/run_matrix.csv"
 
-PROTOCOL_VERSION="alpha-1"
+# Dataset (alpha_protocol.md section 9, 2026-11-30). `formal_alpha` is the
+# archived alpha-1 campaign (114/114 slots filled): it is CLOSED, its ledger and
+# collector rows stay in experiment/, and run_formal.sh / the campaign driver
+# refuse to add attempts to it. A NEW dataset is selected with
+# FX_DATASET=<name> and keeps everything (builds, attempts, ledger, collector
+# rows, completion markers, checkpoint) under docs/tfg_evidence/raw_logs/<name>/
+# and its images under experiment/images/<name>/; it never touches alpha-1.
+FX_DATASET="${FX_DATASET:-formal_alpha}"
+[[ "$FX_DATASET" =~ ^[A-Za-z0-9_]{1,40}$ ]] || { echo "FATAL: FX_DATASET must match [A-Za-z0-9_]{1,40}" >&2; exit 1; }
+export FX_DATASET
+FX_RAW="$RTT_ROOT/docs/tfg_evidence/raw_logs/$FX_DATASET"
+FX_BUILDS="$FX_RAW/builds"
+FX_ATTEMPTS="$FX_RAW/attempts"
+if [ "$FX_DATASET" = "formal_alpha" ]; then
+  FX_CLOSED=1
+  FX_IMG="$EXP_DIR/images"                # *.elf gitignored; sha256 tracked in FX_BUILDS
+  FX_RESULTS="$EXP_DIR/results.csv"
+  FX_READINESS_RESULTS="$EXP_DIR/readiness_results.csv"
+  FX_MARKERS="$EXP_DIR/results"
+else
+  FX_CLOSED=0
+  FX_IMG="$EXP_DIR/images/$FX_DATASET"
+  FX_RESULTS="$FX_RAW/results.csv"
+  FX_READINESS_RESULTS="$FX_RAW/readiness_results.csv"
+  FX_MARKERS="$FX_RAW/markers"
+fi
+
+# Version written into NEW attempts. alpha-1.1 = alpha-1 plus the post-transfer
+# guest/host connection cross-check (section 9). Archived attempts keep the
+# version in their own meta.txt and are classified under it.
+PROTOCOL_VERSION="alpha-1.1"
 FX_INTERVAL_MS=20
 FX_INTERVAL_TICKS=2
 FX_STOP_HOST_S=60.0

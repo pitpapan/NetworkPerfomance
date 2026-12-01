@@ -19,7 +19,9 @@
 # (2733eeb:.../queue-count/scripts/run_attempt.sh): pipe-pane console capture,
 # dual-clock stop, pre/post qdisc snapshots. Added for alpha-1: 180 s
 # watchdog, 0-ms netem representation, image identity, process identity from
-# this attempt's own tmux panes, guest/host stop bookkeeping.
+# this attempt's own tmux panes, guest/host stop bookkeeping. Added for
+# alpha-1.1 (section 9): datasets (FX_DATASET; formal_alpha is closed) and the
+# post-transfer guest `netstat` used by the connection cross-check.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/formal_lib.sh"
 
@@ -41,6 +43,7 @@ CELL="$(echo "$ROW" | cut -d, -f1)"; SET="$(echo "$ROW" | cut -d, -f2)"
 ELF="$FX_IMG/$IMG.elf"
 OUT="$FX_ATTEMPTS/$RID"
 [ -e "$OUT" ] && die "run_id $RID already used ($OUT exists); allocate a new run_id"
+[ "$FX_CLOSED" = 1 ] && die "dataset formal_alpha (the archived alpha-1 campaign) is closed; set FX_DATASET=<new name> to collect a new dataset (alpha_protocol.md section 9)"
 mkdir -p "$OUT"
 META="$OUT/meta.txt"
 CON="$OUT/console.log"
@@ -223,6 +226,14 @@ sleep 3
 msh_expect "$CON" "instr_dump" "^\\{\"run_id\":\"$RID\".*\\}" 20 || die "second instr_dump: no JSON"
 msh_expect "$CON" "instr_trace 1" "INSTR_TRACE_END run_id=$RID" 300 || die "instr_trace: no END marker"
 sleep 0.5
+# alpha-1.1 (section 9): the guest's own TCP PCB list, taken after the transfer
+# has ended and the evidence is collected, so it cannot touch either window.
+# The client closed actively, so its PCB is still listed (FIN-WAIT or
+# TIME-WAIT, 2*TCP_MSL = 120 s). The collector requires exactly one guest PCB to
+# the receiver whose local port equals the host capture's client port. A
+# missing listing is recorded, not fatal: the collector makes it INVALID.
+if msh_expect "$CON" "netstat" "^TIME-WAIT PCB states:" 20; then sleep 1; note guest_netstat_seen 1
+else note guest_netstat_seen 0; fi
 qemu_quit
 note qemu_stopped_utc "$(utc)"
 note sd_bin_sha256_post "$(sha "$BSP_DIR/sd.bin")"

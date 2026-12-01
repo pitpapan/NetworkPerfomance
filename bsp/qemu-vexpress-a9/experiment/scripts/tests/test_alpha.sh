@@ -11,7 +11,11 @@
 #   3. the real collector keeps a compliant collapse VALID_ANOMALOUS, protocol
 #      failures INVALID; archived pilot evidence reproduces unchanged.
 #   4. identity/artefacts/resume: run_id mismatch, second connection, missing
-#      artefact, duplicate recording, reused run_id, --force, ledger states.
+#      artefact, duplicate recording, reused run_id, --force, ledger states,
+#      closed formal_alpha dataset (runner and driver refuse new attempts).
+#  4b. alpha-1.1 guest/host connection cross-check (alpha_protocol.md section 9):
+#      matching port passes, mismatching port / missing listing / two guest
+#      connections are INVALID, archived alpha-1 attempts are not affected.
 set -uo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 S="$(cd "$HERE/.." && pwd)"
@@ -174,6 +178,41 @@ expect "re-recording a recorded run_id is refused, no row added" bash -c "[ $RC 
 expect "--force refused under alpha-1" bash -c "[ $RC -ne 0 ] && grep -q 'not allowed' '$T/force.log'"
 "$S/run_formal.sh" ready_L2_500_1 L2 500 readiness > "$T/reuse.log" 2>&1; RC=$?
 expect "run_formal refuses an existing run_id (before any action)" bash -c "[ $RC -ne 0 ] && grep -q 'already used' '$T/reuse.log'"
+"$S/run_formal.sh" t_closed_ds L2 500 readiness > "$T/closed.log" 2>&1; RC=$?
+expect "run_formal refuses a new attempt in the closed formal_alpha dataset (nothing created)" \
+  bash -c "[ $RC -ne 0 ] && grep -q 'is closed' '$T/closed.log' && [ ! -e '$A/t_closed_ds' ]"
+python3 "$S/run_formal_campaign.py" --rounds 1 > "$T/campclosed.log" 2>&1; RC=$?
+expect "campaign driver refuses to launch in the closed formal_alpha dataset" \
+  bash -c "[ $RC -eq 2 ] && grep -q 'is closed' '$T/campclosed.log'"
+
+echo "== 4b. alpha-1.1 guest/host connection cross-check (section 9) =="
+netstat_block() { # netstat_block <dir> <local_port> [<second_local_port>]
+  printf 'msh />netstat\r\r\nActive PCB states:\r\r\nListen PCB states:\r\r\nTIME-WAIT PCB states:\r\r\n' >> "$1/console.log"
+  for p in "${@:2}"; do
+    printf '#0 192.168.10.2:%s <==> 192.168.10.1:5001 snd_nxt 0x0003C001 rcv_nxt 0x00000001 state: TIME_WAIT\r\r\n' "$p" >> "$1/console.log"
+  done
+  printf 'Active UDP PCB states:\r\r\nmsh />\r\n' >> "$1/console.log"
+}
+v11() { sed -i 's/^protocol_version=alpha-1$/protocol_version=alpha-1.1/' "$1/meta.txt"; }
+G1="$(fx ready_L2_500_1 c11ok)"; rid "$G1" t_c11ok; v11 "$G1"; netstat_block "$G1" 49153
+R="$(record "$G1")"
+expect "alpha-1.1: guest TIME-WAIT PCB port = host client port -> VALID_NORMAL" bash -c "[[ '$R' == 'VALID_NORMAL|' ]]"
+expect "alpha-1.1: match recorded in the collector notes" grep -q "guest_host_conn_check=match:49153:TIME_WAIT" "$RES"
+G2="$(fx ready_L2_500_1 c11port)"; rid "$G2" t_c11port; v11 "$G2"; netstat_block "$G2" 49154
+R="$(record "$G2")"
+expect "alpha-1.1: guest port != host client port -> INVALID (identity)" r_has INVALID "connection identity (guest/host cross-check)"
+G3="$(fx ready_L2_500_1 c11none)"; rid "$G3" t_c11none; v11 "$G3"
+R="$(record "$G3")"
+expect "alpha-1.1: no guest netstat listing -> INVALID (required output missing)" r_has INVALID "no guest netstat listing"
+G4="$(fx ready_L2_500_1 c11two)"; rid "$G4" t_c11two; v11 "$G4"; netstat_block "$G4" 49153 49155
+R="$(record "$G4")"
+expect "alpha-1.1: two guest connections to the receiver -> INVALID" r_has INVALID "guest lists 2 connection(s)"
+G5="$(fx ready_L2_500_1 c11nover)"; rid "$G5" t_c11nover; sed -i '/^protocol_version=/d' "$G5/meta.txt"
+R="$(record "$G5")"
+expect "attempt without a protocol version -> INVALID under the alpha gates (never legacy)" r_has INVALID "meta protocol_version=None"
+expect "alpha-1 (archived) attempt: cross-check not recorded, no reason" bash -c \
+  "python3 '$S/alpha_gates.py' '$A/ready_L2_500_1' | python3 -c 'import json,sys; j=json.load(sys.stdin); sys.exit(not (j[\"fields\"][\"guest_host_conn_check\"]==\"not_recorded_alpha-1\" and not j[\"invalid_reasons\"]))'"
+
 python3 "$S/run_formal_campaign.py" selftest > "$T/camp.log" 2>&1
 expect "ledger slot states: abort not counted, 1 invalid -> replacement, 2 -> exhausted, anomalous fills" grep -q "CAMPAIGN_SELFTEST PASS" "$T/camp.log"
 python3 "$S/alpha_gates.py" selftest > "$T/ag.log" 2>&1

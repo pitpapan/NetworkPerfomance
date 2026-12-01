@@ -23,6 +23,7 @@ set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/formal_lib.sh"
 
 [ "$#" -ge 1 ] || die "Usage: build_formal_images.sh <L0|L1|L2|STOCK> [...]"
+[ "$FX_CLOSED" = 1 ] && die "dataset formal_alpha is closed (archived alpha-1 builds); set FX_DATASET=<new name> to build images for a new dataset"
 cd "$BSP_DIR"
 no_measurement_running
 pgrep -x scons >/dev/null 2>&1 && die "another scons is running"

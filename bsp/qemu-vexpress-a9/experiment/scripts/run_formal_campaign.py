@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """
-alpha-1 formal campaign driver (alpha_protocol.md section 6). Small on
+alpha-1 formal campaign driver (alpha_protocol.md sections 6 and 9). Small on
 purpose: walks experiment/formal_schedule.csv in order, runs one attempt at a
 time with run_formal.sh, classifies it with record_formal.sh (the formal
 collector), and appends one row per attempt to the append-only ledger
-experiment/formal_attempts.csv. Writes experiment/formal_checkpoint.json
-after every attempt.
+(experiment/formal_attempts.csv for the archived, closed formal_alpha
+dataset; raw_logs/<FX_DATASET>/formal_attempts.csv for a new dataset).
+Writes the dataset's formal_checkpoint.json after every attempt.
 
   run_formal_campaign.py [--rounds 1,2] [--max-attempts N] [--dry-run]
   run_formal_campaign.py status
@@ -37,10 +38,19 @@ EXP = os.path.dirname(HERE)
 BSP = os.path.dirname(EXP)
 ROOT = os.path.dirname(os.path.dirname(BSP))
 SCHEDULE = os.path.join(EXP, "formal_schedule.csv")
-LEDGER = os.path.join(EXP, "formal_attempts.csv")
-RESULTS = os.path.join(EXP, "results.csv")
-CHECKPOINT = os.path.join(EXP, "formal_checkpoint.json")
-ATTEMPTS = os.path.join(ROOT, "docs", "tfg_evidence", "raw_logs", "formal_alpha", "attempts")
+# Dataset (alpha_protocol.md section 9; same rule as formal_lib.sh). The
+# archived alpha-1 campaign `formal_alpha` is closed: status works, no attempt
+# is launched. FX_DATASET=<name> keeps a new dataset's ledger, collector rows,
+# checkpoint and attempts under docs/tfg_evidence/raw_logs/<name>/.
+DATASET = os.environ.get("FX_DATASET", "formal_alpha")
+if not re.match(r"^[A-Za-z0-9_]{1,40}$", DATASET):
+    sys.exit("FATAL: FX_DATASET must match [A-Za-z0-9_]{1,40}")
+CLOSED = DATASET == "formal_alpha"
+DSDIR = os.path.join(ROOT, "docs", "tfg_evidence", "raw_logs", DATASET)
+LEDGER = os.path.join(EXP, "formal_attempts.csv") if CLOSED else os.path.join(DSDIR, "formal_attempts.csv")
+RESULTS = os.path.join(EXP, "results.csv") if CLOSED else os.path.join(DSDIR, "results.csv")
+CHECKPOINT = os.path.join(EXP, "formal_checkpoint.json") if CLOSED else os.path.join(DSDIR, "formal_checkpoint.json")
+ATTEMPTS = os.path.join(DSDIR, "attempts")
 LEDGER_COLS = ["run_id", "slot_id", "cell_id", "set", "config", "delay_ms", "rep", "round", "order",
                "attempt_seq", "attempt_number", "started_utc", "ended_utc", "harness_exit", "outcome",
                "measurement_started", "validity_class", "invalid_reason", "anomaly_reason",
@@ -164,6 +174,9 @@ def write_checkpoint(schedule, ledger, halted=None):
               aborted=[r["run_id"] for r in ledger if r["validity_class"] == "ABORTED_PREMEASUREMENT"],
               per_cell={c: "%d/6 filled" % v.count("FILLED") for c, v in sorted(by.items())},
               halted=halted)
+    if CLOSED:
+        return cp                  # the archived campaign's checkpoint is not rewritten
+    os.makedirs(os.path.dirname(CHECKPOINT), exist_ok=True)
     with open(CHECKPOINT, "w") as f:
         json.dump(cp, f, indent=1)
     return cp
@@ -197,6 +210,11 @@ def reconcile_orphans(schedule, ledger):
 
 
 def campaign(rounds=None, max_attempts=None, dry=False):
+    if CLOSED:
+        print("HALT: dataset formal_alpha (the archived alpha-1 campaign) is closed; "
+              "set FX_DATASET=<new name> to collect a new dataset")
+        return 2
+    os.makedirs(ATTEMPTS, exist_ok=True)
     schedule = read_csv(SCHEDULE)
     ledger = read_csv(LEDGER)
     if not dry:

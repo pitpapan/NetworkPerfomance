@@ -1,8 +1,13 @@
 #!/usr/bin/env python3
 """
 alpha-1 gates and coverage fields for ONE formal attempt directory
-(experiment/alpha_protocol.md sections 4-6). Called by collect_run_meta.sh
-when --protocol-version alpha-1; usable alone for inspection.
+(experiment/alpha_protocol.md sections 4-6, and section 9 for alpha-1.1).
+Called by collect_run_meta.sh when --protocol-version is alpha-1 or alpha-1.1;
+usable alone for inspection. The attempt is judged under the protocol version
+in its own meta.txt: alpha-1.1 adds one required gate, the post-transfer
+guest/host connection cross-check (guest `netstat` PCB listing vs the host
+capture's client port); alpha-1 attempts (the archived campaign) predate it
+and get guest_host_conn_check=not_recorded_alpha-1, never a reason.
 
   alpha_gates.py <attempt_dir> [--images-dir DIR]
   alpha_gates.py selftest
@@ -23,7 +28,12 @@ import compute_discard_windowed_mechfrac as cdw  # noqa: E402
 import host_window  # noqa: E402
 
 RAW_DEFAULT = os.path.abspath(os.path.join(HERE, "..", "..", "..", "..", "docs", "tfg_evidence",
-                                           "raw_logs", "formal_alpha", "builds"))
+                                           "raw_logs", os.environ.get("FX_DATASET", "formal_alpha"), "builds"))
+VERSIONS = ("alpha-1", "alpha-1.1")
+GUEST_IP = "192.168.10.2"
+HOST_IP = "192.168.10.1"
+IPERF_PORT = "5001"
+PCB_RE = re.compile(r"^#\d+ (\S+):(\d+) <==> (\S+):(\d+) snd_nxt 0x[0-9A-Fa-f]+ rcv_nxt 0x[0-9A-Fa-f]+ state: (\S+)")
 SPAN_FLOOR_S = 59.0
 DISCARD_S = 3
 DURATION_S = 60
@@ -88,6 +98,61 @@ def ping_avg(path):
     return float(m.group(1)) if m else None
 
 
+def netstat_pcbs(console_path):
+    """PCB lines of the LAST guest `netstat` listing in the console (the one the
+    runner issues after the transfer and the evidence dumps). Returns
+    (pcbs, problem): pcbs = [(section, lip, lport, rip, rport, state)]."""
+    sys.path.insert(0, HERE)
+    import parse_formal_console as pfc
+    if not os.path.exists(console_path):
+        return None, "console.log missing"
+    lines = pfc.clean_lines(open(console_path, errors="replace").read())
+    starts = [i for i, l in enumerate(lines) if l.strip().endswith("Active PCB states:")]
+    if not starts:
+        return None, "no guest netstat listing in console.log"
+    pcbs, sec, seen_tw = [], "active", False
+    for l in lines[starts[-1] + 1:]:
+        t = l.strip()
+        if not t:
+            continue                       # CR/CR/LF console endings leave blank lines
+        if t == "Listen PCB states:":
+            sec = "listen"
+            continue
+        if t == "TIME-WAIT PCB states:":
+            sec, seen_tw = "time_wait", True
+            continue
+        m = PCB_RE.match(t)
+        if m:
+            pcbs.append((sec,) + m.groups())
+            continue
+        if sec == "listen" and t.startswith("#"):
+            continue
+        if seen_tw:
+            break
+    if not seen_tw:
+        return None, "guest netstat listing incomplete (no TIME-WAIT section)"
+    return pcbs, None
+
+
+def conn_check(console_path, host_conn):
+    """Exactly one guest PCB (active or TIME-WAIT) from the guest IP to the
+    receiver, and its local port equals the host capture's client port."""
+    pcbs, prob = netstat_pcbs(console_path)
+    if prob:
+        return "missing", "required output missing: %s" % prob
+    to_rx = [p for p in pcbs if p[3] == HOST_IP and p[4] == IPERF_PORT]
+    if len(to_rx) != 1:
+        return "mismatch", "guest lists %d connection(s) to %s:%s, expected exactly 1: %r" % (
+            len(to_rx), HOST_IP, IPERF_PORT, to_rx)
+    _, lip, lport, _, _, state = to_rx[0]
+    if host_conn is None:
+        return "mismatch", "no single host connection to compare with guest port %s" % lport
+    if lip != GUEST_IP or lport != str(host_conn["sport"]):
+        return "mismatch", "guest connection %s:%s (%s) != host capture client %s:%s" % (
+            lip, lport, state, host_conn["src"], host_conn["sport"])
+    return "match:%s:%s" % (lport, state), None
+
+
 def evaluate(adir, images_dir=RAW_DEFAULT, default_qdisc=None):
     R = []
     F = {}
@@ -105,8 +170,8 @@ def evaluate(adir, images_dir=RAW_DEFAULT, default_qdisc=None):
     missing = [f for f in REQUIRED if not os.path.exists(os.path.join(adir, f))]
     if missing:
         R.append("required artefact missing: %s" % ", ".join(missing))
-    if meta.get("protocol_version") != "alpha-1":
-        R.append("meta protocol_version=%r, expected 'alpha-1'" % meta.get("protocol_version"))
+    if meta.get("protocol_version") not in VERSIONS:
+        R.append("meta protocol_version=%r, expected one of %s" % (meta.get("protocol_version"), VERSIONS))
     if meta.get("outcome") != "COMPLETED":
         R.append("harness did not complete (outcome=%s exit=%s)" % (meta.get("outcome"), meta.get("harness_exit_code")))
 
@@ -188,6 +253,17 @@ def evaluate(adir, images_dir=RAW_DEFAULT, default_qdisc=None):
             R.append("required output missing: host [3,60) coverage: %s" % "; ".join(w["problems"][:4]))
         if hw["problems"]:
             R.append("host connection identity: %s" % "; ".join(hw["problems"]))
+        host_conn = hw["conn"]
+    else:
+        host_conn = None
+    # ---- alpha-1.1: guest/host connection cross-check (section 9) ---------
+    if meta.get("protocol_version") == "alpha-1.1":
+        F["guest_host_conn_check"], why = conn_check(os.path.join(adir, "console.log"), host_conn)
+        if why:
+            R.append("connection identity (guest/host cross-check): %s" % why)
+    else:
+        F["guest_host_conn_check"] = "not_recorded_%s" % meta.get("protocol_version", "")
+    if os.path.exists(csvp) and os.path.getsize(csvp) > 0:
         if hw["summary"]:
             dur = hw["summary"]["end"] - hw["summary"]["start"]
             F["host_conn_duration_s"] = "%.1f" % dur

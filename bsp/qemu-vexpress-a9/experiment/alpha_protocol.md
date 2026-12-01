@@ -212,3 +212,51 @@ At most two: `L2` at 0 ms and `L2` at 500 ms, run_ids prefixed `ready_`, same
 harness and gates. A failed readiness run permits one targeted correction and one
 repeat for that condition; continued failure stops live launch with a blocker
 report. Any correction is committed before the first formal attempt.
+
+## 9. Prospective amendment `alpha-1.1` and the closed `alpha-1` dataset (2026-11-30, Beta revision)
+
+Recorded after the `alpha-1` campaign was complete (114/114), in response to an
+independent review. It changes nothing about the 114 recorded attempts: they stay
+`alpha-1`, keep their classifications, and are not re-run (verified by
+re-classifying all 114 with the amended collector into a scratch file: every
+recorded column identical; the only addition is the note
+`guest_host_conn_check=not_recorded_alpha-1`).
+
+**Closed dataset.** The archived campaign (`raw_logs/formal_alpha/`, ledger
+`experiment/formal_attempts.csv`, rows `experiment/results.csv`) is closed.
+`run_formal.sh`, `build_formal_images.sh` and `run_formal_campaign.py` refuse to add
+to it; `run_formal_campaign.py status` reads it without rewriting its checkpoint. A
+new dataset is collected with `FX_DATASET=<name>` (`formal_lib.sh`): builds,
+attempts, ledger, collector rows, completion markers and checkpoint go to
+`docs/tfg_evidence/raw_logs/<name>/`, images to `experiment/images/<name>/`, and
+`analyse_formal.py --dataset <name> --out <dir>` analyses it. The schedule, cells,
+windows, gates and replacement rules of sections 4–7 are unchanged.
+
+**`alpha-1.1` = `alpha-1` + one identity gate (closes the residual of `11` N13).**
+`alpha-1` established connection identity from the host side only: a dedicated
+receiver per attempt and exactly one connection from 192.168.10.2 to port 5001 in
+its capture. Nothing tied that connection to the guest socket the sampler attached
+to. From `alpha-1.1` on, after the transfer and the evidence dumps, the runner issues
+the guest's `netstat` (RT-Thread `list_tcps`, compiled into all four registered
+images). The collector requires exactly one guest PCB (active or TIME-WAIT) from
+192.168.10.2 to 192.168.10.1:5001, and its local port must equal the client port of
+the host capture's single connection; a missing listing, a different port, or two
+such PCBs make the attempt `INVALID` (named reason "connection identity
+(guest/host cross-check)"). The listing is taken after both windows have closed, so
+it cannot affect either. Limits: it identifies the guest connection, not the
+sampler's own PCB pointer (the instrument does not export its recorded port pair);
+the link rests on the guest having exactly one connection to the receiver and the
+sampler's per-sample `tcp_active_pcbs` + port-pair validation. Fixture-tested
+(`tests/test_alpha.sh` section 4b); **not yet exercised on a live attempt**, because
+the Beta revision collected no new measurements. The next readiness run of any new
+dataset must exercise it before a formal attempt.
+
+**Analysis additions in the Beta revision (descriptive, post-data, not part of the
+registered section 7 contract).** `analyse_formal.py` now also reports: host
+telemetry as per-interval amounts and as rates normalized by elapsed wall time;
+monitor lateness (late intervals, absent stamps); whole-buffer quantization of the
+host window; overlap of N8 bins with late monitor intervals; per-run ranges of the
+host-side ratio. The precision objective for a category whose value is identical in
+every run is reported `not_assessable` instead of `yes`: a zero-width t interval
+from zero variance is not zero uncertainty. No validity class, threshold, window or
+attribution rule changed.
